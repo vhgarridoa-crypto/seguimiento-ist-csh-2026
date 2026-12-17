@@ -4,177 +4,335 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seguimiento Prescripciones IST — CSH 2026</title>
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Iconos Lucide -->
+  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     @media print {
       .no-print { display: none !important; }
-      body { background: white !important; }
-      .print-break { page-break-before: always; }
+      aside { display: none !important; }
+      body { background: #ffffff !important; }
+      main { padding: 0 !important; }
     }
-    body { background-color: #f4f6f9; color: #1e293b; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
     .bg-csh { background-color: #0F2744; }
+    .bg-csh-dark { background-color: #0B1D33; }
     .text-csh { color: #0F2744; }
+    .nav-item.active {
+      background-color: rgba(59, 130, 246, 0.22);
+      border-left: 3px solid #38bdf8;
+      color: #ffffff;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex bg-[#f4f6f9]">
 
-  <!-- Barra Superior -->
-  <header class="bg-csh text-white shadow-md sticky top-0 z-30 no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-white/10 p-2 rounded-lg font-bold tracking-wider text-sm">CSH</div>
+  <!-- Menú Lateral (Sidebar como en la maqueta) -->
+  <aside class="w-64 bg-csh text-slate-200 flex-shrink-0 hidden md:flex flex-col justify-between sticky top-0 h-screen no-print shadow-xl">
+    <div>
+      <div class="p-5 flex items-center gap-3 border-b border-white/10">
+        <div class="w-10 h-10 rounded-lg bg-blue-600/30 border border-blue-400/40 flex items-center justify-center font-bold text-white tracking-wider">
+          CSH
+        </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Seguimiento Medidas de Control IST — 2026</h1>
-          <p class="text-xs text-blue-200">Gestión SSO • Higiene Ocupacional y Ergonomía (HUACHIPATO)</p>
+          <div class="font-bold text-white text-sm leading-tight">CSH — Gestión SSO</div>
+          <div class="text-[11px] text-blue-200/80">Protocolos IST 2026</div>
         </div>
       </div>
 
+      <nav class="mt-4 px-2 space-y-1">
+        <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-white/10 transition text-left">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button onclick="switchView('matriz')" id="nav-matriz" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-white/10 transition text-left">
+          <i data-lucide="table-2" class="w-4 h-4"></i> Matriz de Medidas
+        </button>
+        <button onclick="switchView('evidencias')" id="nav-evidencias" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-white/10 transition text-left">
+          <i data-lucide="folder-open" class="w-4 h-4"></i> Evidencias y Enlaces
+        </button>
+        <button onclick="switchView('reportes')" id="nav-reportes" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-white/10 transition text-left">
+          <i data-lucide="file-text" class="w-4 h-4"></i> Reportes PDF / Excel
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-white/10 bg-csh-dark/50 space-y-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-white text-xs font-bold">
+          <i data-lucide="user" class="w-4 h-4"></i>
+        </div>
+        <div class="overflow-hidden">
+          <p id="sidebarRoleLabel" class="text-xs font-semibold text-white truncate">Solo Visualización</p>
+          <p id="sidebarUserEmail" class="text-[11px] text-blue-200/70 truncate">Invitado público</p>
+        </div>
+      </div>
+      <button id="btnLoginSidebar" onclick="openLogin()" class="w-full text-xs bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg font-medium flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Acceso Responsable
+      </button>
+      <button id="btnLogoutSidebar" onclick="logoutUser()" class="hidden w-full text-xs bg-rose-600 hover:bg-rose-500 text-white py-2 rounded-lg font-medium flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar Sesión
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenedor Principal -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Header Superior -->
+    <header class="bg-white border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 no-print">
+      <div class="flex items-center gap-3">
+        <div class="md:hidden bg-csh text-white px-2.5 py-1 rounded font-bold text-xs">CSH</div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Seguimiento Prescripciones IST — CSH 2026</h1>
+          <p class="text-xs text-slate-500">Control de Medidas y Evidencias de Salud y Seguridad Ocupacional • Talcahuano</p>
+        </div>
+      </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <span id="roleBadge" class="text-xs px-3 py-1.5 rounded-full bg-slate-700 text-slate-100 font-medium">
-          Perfil: Solo Visualización
-        </span>
-        <button id="btnLoginModal" class="text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
-          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Acceso Responsable
+        <button id="btnSeedTop" onclick="seedFirestore()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i> Cargar 35 Medidas a Firestore
         </button>
-        <button id="btnLogout" class="hidden text-xs bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar Sesión
+        <button onclick="switchView('evidencias')" class="text-xs bg-csh hover:bg-blue-900 text-white px-3.5 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> + Subir Evidencia
+        </button>
+        <button onclick="exportCSV()" class="text-xs bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar Excel
         </button>
       </div>
+    </header>
+
+    <!-- Navegación móvil -->
+    <div class="md:hidden flex bg-csh text-white text-xs overflow-x-auto no-print">
+      <button onclick="switchView('dashboard')" class="px-4 py-2.5 font-medium whitespace-nowrap border-b-2 border-transparent focus:border-blue-400">Dashboard</button>
+      <button onclick="switchView('matriz')" class="px-4 py-2.5 font-medium whitespace-nowrap border-b-2 border-transparent focus:border-blue-400">Matriz (35)</button>
+      <button onclick="switchView('evidencias')" class="px-4 py-2.5 font-medium whitespace-nowrap border-b-2 border-transparent focus:border-blue-400">Evidencias</button>
+      <button onclick="switchView('reportes')" class="px-4 py-2.5 font-medium whitespace-nowrap border-b-2 border-transparent focus:border-blue-400">Reportes</button>
+      <button onclick="openLogin()" class="px-4 py-2.5 font-medium whitespace-nowrap text-blue-200 ml-auto">Login</button>
     </div>
-  </header>
 
-  <!-- Contenido Principal -->
-  <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+    <!-- Contenido -->
+    <main class="p-5 space-y-6 flex-1 max-w-[1400px] w-full mx-auto">
 
-    <!-- Título para Impresión PDF -->
-    <div class="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
-      <h1 class="text-2xl font-bold text-slate-900">Informe Ejecutivo — Seguimiento Prescripciones IST (CSH 2026)</h1>
-      <p class="text-sm text-slate-600">Compañía Siderúrgica Huachipato S.A. | Av. Gran Bretaña N° 2910, Talcahuano | Fecha reporte: <span id="printDate"></span></p>
-    </div>
+      <!-- Cabecera solo impresión PDF -->
+      <div class="hidden print:block border-b-2 border-slate-900 pb-3 mb-4">
+        <h1 class="text-2xl font-bold text-slate-900">Informe Ejecutivo — Seguimiento Prescripciones IST (CSH 2026)</h1>
+        <p class="text-sm text-slate-600">Compañía Siderúrgica Huachipato S.A. | Av. Gran Bretaña N° 2910, Talcahuano | Fecha reporte: <span id="printDate"></span></p>
+      </div>
 
-    <!-- Tarjetas KPI -->
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <p class="text-xs font-medium text-slate-500 uppercase">Total Medidas</p>
-        <p id="kpiTotal" class="text-3xl font-bold text-slate-800 mt-1">0</p>
-        <p class="text-xs text-slate-400 mt-1">4 informes IST</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-4">
-        <p class="text-xs font-medium text-emerald-700 uppercase">Cumplidas (SI)</p>
-        <p id="kpiSi" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
-        <p id="kpiSiPct" class="text-xs text-emerald-600 mt-1">0%</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm border border-rose-200 p-4">
-        <p class="text-xs font-medium text-rose-700 uppercase">Pendientes (NO)</p>
-        <p id="kpiNo" class="text-3xl font-bold text-rose-600 mt-1">0</p>
-        <p id="kpiNoPct" class="text-xs text-rose-600 mt-1">0%</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm border border-amber-200 p-4">
-        <p class="text-xs font-medium text-amber-700 uppercase">Vencidas</p>
-        <p id="kpiVencidas" class="text-3xl font-bold text-amber-600 mt-1">0</p>
-        <p class="text-xs text-amber-600 mt-1">Fuera de plazo</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm border border-blue-200 p-4 col-span-2 sm:col-span-1">
-        <p class="text-xs font-medium text-blue-700 uppercase">Avance Promedio</p>
-        <p id="kpiAvance" class="text-3xl font-bold text-blue-700 mt-1">0%</p>
-        <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
-          <div id="kpiAvanceBar" class="bg-blue-600 h-2 rounded-full" style="width:0%"></div>
+      <!-- KPI Cards (Visibles en Dashboard y Reportes) -->
+      <section id="kpiSection" class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-medium text-slate-500">Total Medidas</span>
+            <span class="p-1.5 rounded-lg bg-slate-100 text-slate-600"><i data-lucide="clipboard-list" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-3xl font-bold text-slate-900 mt-2" id="kpiTotal">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">4 informes técnicos IST</div>
         </div>
-      </div>
-    </section>
 
-    <!-- Gráficos -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 lg:col-span-2">
-        <h2 class="text-sm font-bold text-slate-800 mb-3">Cumplimiento por Informe Técnico IST</h2>
-        <div class="h-60"><canvas id="chartInformes"></canvas></div>
-      </div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <h2 class="text-sm font-bold text-slate-800 mb-3">Distribución por Estado</h2>
-        <div class="h-60"><canvas id="chartEstados"></canvas></div>
-      </div>
-    </section>
-
-    <!-- Controles y Filtros -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 class="text-base font-bold text-slate-800">Matriz de Medidas de Control</h2>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnSeedData" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
-            <i data-lucide="database" class="w-3.5 h-3.5"></i> Cargar Datos Iniciales en Firestore
-          </button>
-          <button id="btnExportCSV" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar Excel (CSV)
-          </button>
-          <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
-            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Informe PDF
-          </button>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-medium text-slate-500">Cumplidas (SI)</span>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span class="text-3xl font-bold text-emerald-600" id="kpiSi">0</span>
+            <span class="text-xs font-semibold text-emerald-600" id="kpiSiPct">0%</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">Medidas cerradas</div>
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <input id="filterSearch" type="text" placeholder="Buscar por ID, medida, área o responsable..."
-          class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        <select id="filterInforme" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
-          <option value="ALL">Todos los informes IST</option>
-          <option value="HO.ZS.417.2026">HO.ZS.417.2026 — Manganeso</option>
-          <option value="HO.ZS.439.2026">HO.ZS.439.2026 — Sílice</option>
-          <option value="HO.ZS.416.2026">HO.ZS.416.2026 — Ruido (PREXOR)</option>
-          <option value="ITI-63654">ITI-63654 — TMERT</option>
-        </select>
-        <select id="filterEstado" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
-          <option value="ALL">Todos los estados</option>
-          <option value="SI">Cumplidas (SI)</option>
-          <option value="NO">Pendientes (NO)</option>
-          <option value="VENCIDA">Vencidas (fuera de plazo)</option>
-        </select>
-        <select id="filterJerarquia" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
-          <option value="ALL">Todas las jerarquías</option>
-          <option value="Ingeniería">Ingeniería</option>
-          <option value="Administrativa">Administrativa</option>
-          <option value="Capacitación">Capacitación</option>
-          <option value="EPP">EPP</option>
-          <option value="Vigilancia de la Salud">Vigilancia de la Salud</option>
-        </select>
-      </div>
-    </section>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-medium text-slate-500">Pendientes (NO)</span>
+            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-3xl font-bold text-amber-600 mt-2" id="kpiNo">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">En proceso / pendientes</div>
+        </div>
 
-    <!-- Tabla -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
-            <tr>
-              <th class="px-3 py-3 font-semibold">ID</th>
-              <th class="px-3 py-3 font-semibold">Informe / Agente</th>
-              <th class="px-3 py-3 font-semibold">Medida de Control</th>
-              <th class="px-3 py-3 font-semibold">Responsable</th>
-              <th class="px-3 py-3 font-semibold">Fecha Límite</th>
-              <th class="px-3 py-3 font-semibold text-center">Avance</th>
-              <th class="px-3 py-3 font-semibold text-center">Estado</th>
-              <th class="px-3 py-3 font-semibold text-center">Evidencia</th>
-              <th class="px-3 py-3 font-semibold text-center no-print">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-      <div id="emptyState" class="hidden p-8 text-center text-slate-500 text-sm">
-        No se encontraron medidas con los filtros seleccionados.
-      </div>
-    </section>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-medium text-slate-500">Vencidas</span>
+            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-3xl font-bold text-rose-600 mt-2" id="kpiVencidas">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">Fuera de plazo legal</div>
+        </div>
 
-    <!-- Estado de conexión -->
-    <footer class="text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2 pb-4 no-print">
-      <span id="connStatus">Conectando a Firebase Firestore...</span>
-      <span>Proyecto: <strong>ist-csh-2026</strong> • Perfil público solo lectura / Admin escritura autenticada</span>
-    </footer>
-  </main>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 col-span-2 lg:col-span-1 flex flex-col justify-between">
+          <div class="flex justify-between items-start">
+            <span class="text-xs font-medium text-slate-500">Avance General</span>
+            <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div class="text-3xl font-bold text-emerald-600 mt-2" id="kpiAvance">0%</div>
+          <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
+            <div id="kpiAvanceBar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width:0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 lg:col-span-2">
+            <h2 class="text-sm font-bold text-slate-800 mb-3">Cumplimiento por Informe Técnico IST</h2>
+            <div class="h-64"><canvas id="chartInformes"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="text-sm font-bold text-slate-800 mb-3">Estado y Vencimientos</h2>
+            <div class="h-64"><canvas id="chartEstados"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Resumen de Alertas Críticas -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Medidas Críticas / Vencidas (Acción Prioritaria)</h2>
+            <button onclick="switchView('matriz')" class="text-xs text-blue-600 hover:underline font-medium">Ver las 35 medidas →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">Código</th>
+                  <th class="px-4 py-2.5">Informe IST</th>
+                  <th class="px-4 py-2.5">Medida / Prescripción</th>
+                  <th class="px-4 py-2.5">Responsable</th>
+                  <th class="px-4 py-2.5">Fecha Límite</th>
+                  <th class="px-4 py-2.5 text-center">Estado</th>
+                  <th class="px-4 py-2.5 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="criticalTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: MATRIZ COMPLETA (35 MEDIDAS) -->
+      <section id="view-matriz" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 no-print">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input id="filterSearch" type="text" placeholder="Buscar por ID, medida, área o responsable..."
+              class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <select id="filterInforme" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+              <option value="ALL">Todos los informes IST (4)</option>
+              <option value="HO.ZS.417.2026">HO.ZS.417.2026 — Manganeso (10)</option>
+              <option value="HO.ZS.439.2026">HO.ZS.439.2026 — Sílice (10)</option>
+              <option value="HO.ZS.416.2026">HO.ZS.416.2026 — Ruido / PREXOR (10)</option>
+              <option value="ITI-63654">ITI-63654 — TMERT (5)</option>
+            </select>
+            <select id="filterEstado" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+              <option value="ALL">Todos los estados</option>
+              <option value="SI">Cumplidas (SI)</option>
+              <option value="NO">Pendientes (NO)</option>
+              <option value="VENCIDA">Vencidas (fuera de plazo)</option>
+            </select>
+            <select id="filterJerarquia" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+              <option value="ALL">Todas las jerarquías</option>
+              <option value="Ingeniería">Ingeniería</option>
+              <option value="Administrativa">Administrativa</option>
+              <option value="Capacitación">Capacitación</option>
+              <option value="EPP">EPP</option>
+              <option value="Vigilancia de la Salud">Vigilancia de la Salud</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-3 font-semibold">ID</th>
+                  <th class="px-3 py-3 font-semibold">Informe / Jerarquía</th>
+                  <th class="px-3 py-3 font-semibold">Medida de Control</th>
+                  <th class="px-3 py-3 font-semibold">Responsable</th>
+                  <th class="px-3 py-3 font-semibold">Fecha Límite</th>
+                  <th class="px-3 py-3 font-semibold text-center">Avance</th>
+                  <th class="px-3 py-3 font-semibold text-center">Estado</th>
+                  <th class="px-3 py-3 font-semibold text-center">Evidencia</th>
+                  <th class="px-3 py-3 font-semibold text-center no-print">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+          <div id="emptyState" class="hidden p-8 text-center text-slate-500 text-sm">
+            No se encontraron medidas con los filtros seleccionados.
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: EVIDENCIAS Y ENLACES -->
+      <section id="view-evidencias" class="hidden space-y-4">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-900 flex items-start gap-3">
+          <i data-lucide="info" class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <strong>Almacenamiento 100% gratuito ($0 costo):</strong> Para no pagar Firebase Storage (plan Blaze), las evidencias (actas firmadas, fotos, certificados ISP, informes) se alojan en tu <strong>Google Drive / OneDrive / SharePoint</strong> y aquí se vincula su enlace directo. Cualquier responsable autenticado puede hacer clic en <strong>Editar / Subir Link</strong> para adjuntarlo.
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Control de Evidencia Objetiva por Medida (35)</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5">ID</th>
+                  <th class="px-4 py-2.5">Informe</th>
+                  <th class="px-4 py-2.5">Evidencia Requerida</th>
+                  <th class="px-4 py-2.5">Enlace Adjunto</th>
+                  <th class="px-4 py-2.5 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="evidenciasTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: REPORTES -->
+      <section id="view-reportes" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-3">
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-slate-900">Exportar Matriz a Excel (CSV)</h3>
+            <p class="text-xs text-slate-600">Descarga el consolidado completo de las 35 medidas con estado actual, % de avance, fechas límite, observaciones y enlaces de evidencia listo para abrir en Microsoft Excel.</p>
+            <button onclick="exportCSV()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-lg font-medium inline-flex items-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i> Descargar CSV para Excel
+            </button>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-3">
+            <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center">
+              <i data-lucide="printer" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-slate-900">Generar Informe Ejecutivo PDF</h3>
+            <p class="text-xs text-slate-600">Imprime o guarda en PDF un informe ejecutivo limpio con membrete CSH, tarjetas KPI, gráficos actualizados y resumen de la matriz.</p>
+            <button onclick="printReport()" class="text-xs bg-csh hover:bg-blue-900 text-white px-4 py-2.5 rounded-lg font-medium inline-flex items-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4"></i> Generar / Imprimir PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2 pt-2 pb-4 no-print border-t border-slate-200">
+        <span id="connStatus">Conectando a Firebase Firestore...</span>
+        <span>Proyecto: <strong>ist-csh-2026</strong> • 35 medidas exactas del Excel consolidado</span>
+      </footer>
+    </main>
+  </div>
 
   <!-- Modal Login -->
   <div id="loginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
@@ -201,7 +359,7 @@
     </div>
   </div>
 
-  <!-- Drawer / Modal Detalle y Edición -->
+  <!-- Panel Lateral (Drawer) Detalle y Subida de Evidencia -->
   <div id="detailModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-end no-print">
     <div class="bg-white h-full max-w-md w-full shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-csh text-white p-4 flex justify-between items-center">
@@ -213,8 +371,8 @@
       </div>
       <div class="p-5 overflow-y-auto flex-1 space-y-4 text-sm">
         <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Prescripción IST</p>
-          <p id="modalMedida" class="text-slate-800"></p>
+          <p class="text-[11px] font-bold text-slate-500 uppercase">Prescripción IST</p>
+          <p id="modalMedida" class="text-slate-800 text-xs leading-relaxed"></p>
         </div>
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div>
@@ -226,7 +384,11 @@
             <strong id="modalFecha" class="text-slate-800"></strong>
           </div>
           <div class="col-span-2">
-            <span class="text-slate-500 block">Evidencia Requerida</span>
+            <span class="text-slate-500 block">Plazo Legal</span>
+            <span id="modalPlazo" class="text-slate-700"></span>
+          </div>
+          <div class="col-span-2 bg-blue-50/70 p-2.5 rounded-lg border border-blue-100">
+            <span class="text-blue-700 font-semibold block">Evidencia Objetiva Requerida</span>
             <span id="modalEvReq" class="text-slate-700"></span>
           </div>
         </div>
@@ -250,7 +412,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Link de Evidencia (Google Drive / OneDrive / SharePoint)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Enlace de Evidencia (Google Drive / OneDrive / SharePoint)</label>
             <input id="editLink" type="url" placeholder="https://drive.google.com/..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm disabled:bg-slate-100" />
             <a id="openLinkBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1 text-xs text-blue-600 hover:underline mt-1.5 font-medium">
               <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir evidencia adjunta
@@ -262,26 +424,25 @@
             <textarea id="editObs" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm disabled:bg-slate-100"></textarea>
           </div>
 
-          <div id="adminSaveBar" class="hidden pt-2 flex gap-2">
-            <button type="submit" class="flex-1 bg-csh hover:bg-blue-900 text-white py-2.5 rounded-lg font-medium text-sm transition">
-              Guardar Cambios
+          <div id="adminSaveBar" class="hidden pt-2">
+            <button type="submit" class="w-full bg-csh hover:bg-blue-900 text-white py-2.5 rounded-lg font-medium text-sm transition">
+              Guardar Cambios y Evidencia
             </button>
           </div>
-          <p id="readOnlyNote" class="text-xs text-slate-500 italic bg-slate-50 p-2 rounded">
-            Modo solo lectura. Inicia sesión como responsable para editar avances o enlazar evidencias.
+          <p id="readOnlyNote" class="text-xs text-slate-500 italic bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+            Modo solo lectura. Haz clic en <strong>Acceso Responsable</strong> en el menú lateral para editar avances o vincular evidencias.
           </p>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Firebase Compat SDKs (funcionan directo en GitHub Pages sin build) -->
+  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 
   <script>
-    // 1. Tu configuración real de Firebase
     const firebaseConfig = {
       apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
       authDomain: "ist-csh-2026.firebaseapp.com",
@@ -297,22 +458,8 @@
     const db = firebase.firestore();
     const COLLECTION = "medidas_ist_2026";
 
-    // Datos base iniciales de respaldo (si Firestore aún está vacío)
-    const INITIAL_DATA = [
-      { id:"M-01", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Ingeniería", area:"Taller Mantención Mecánica", medida:"Mantener condiciones actuales de ventilación en Taller Mecánico (Nivel de Riesgo 1).", fechaLimite:"Permanente", cumplimiento:"SI", avance:100, evidenciaRequerida:"Registro de inspección periódica de ventilación.", linkEvidencia:"", responsable:"Jefe de Mantención / Ing. SSO", observaciones:"Nivel de Riesgo 1 (CPP 0,095 mg/m3 = 11% LPP)." },
-      { id:"M-02", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Capacitación", area:"Taller Mantención Mecánica", medida:"Capacitar anualmente (mín. 1 hr) respecto a Manganeso: vías de ingreso, efectos, EPP e higiene.", fechaLimite:"2026-12-30", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro firmado, temario y evaluación.", linkEvidencia:"", responsable:"Ing. SSO / Capacitación", observaciones:"Incluir en Programa Anual de Capacitación." },
-      { id:"M-03", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Implementar medidas de higiene personal: lavado de manos y rostro antes de comer/beber.", fechaLimite:"2026-11-14", cumplimiento:"SI", avance:100, evidenciaRequerida:"Registro firmado de difusión y verificación de jabón.", linkEvidencia:"", responsable:"Ing. SSO / Supervisor Taller", observaciones:"Prohibido trasladar ropa contaminada al hogar." },
-      { id:"M-04", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Elaborar mapa de riesgos por metal indicando niveles de riesgo.", fechaLimite:"2026-11-11", cumplimiento:"SI", avance:100, evidenciaRequerida:"Plano / Mapa de Riesgos publicado en Taller.", linkEvidencia:"", responsable:"Ing. SSO", observaciones:"Indicar Nivel de Riesgo 1." },
-      { id:"M-05", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Instalar señalética visible de exposición a Manganeso y prohibición de comer/beber/fumar.", fechaLimite:"2026-11-14", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro fotográfico de señalética instalada.", linkEvidencia:"", responsable:"Supervisor Taller / Ing. SSO", observaciones:"Verificar durabilidad." },
-      { id:"M-06", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Informar a cada trabajador (ODI / IRL) sobre riesgos de Manganeso (D.S. N° 44/2024).", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"Comprobantes IRL firmados.", linkEvidencia:"", responsable:"Ing. SSO / Línea de Mando", observaciones:"Aplica a propio y contratistas." },
-      { id:"M-07", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"CPHS / Sindicatos / Trabajadores", medida:"Informar al CPHS, Depto. Prevención, sindicatos y trabajadores sobre resultados.", fechaLimite:"2026-12-04", cumplimiento:"SI", avance:100, evidenciaRequerida:"Acta CPHS firmada y registros de difusión.", linkEvidencia:"", responsable:"Ing. SSO / Presidente CPHS", observaciones:"Respaldo ante fiscalización." },
-      { id:"M-08", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Sistema de Gestión SST / CPHS", medida:"Actualizar SG-SST incorporando Manganeso y cronograma anual.", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"SG-SST actualizado y matriz MIRHO.", linkEvidencia:"", responsable:"Ing. SSO / CPHS", observaciones:"Seguimiento de efectividad." },
-      { id:"M-09", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"EPP", area:"Taller Mantención Mecánica", medida:"Verificar EPR vigente en Registro ISP (filtros P100).", fechaLimite:"2026-11-09", cumplimiento:"SI", avance:100, evidenciaRequerida:"Ficha técnica, certificado ISP y entrega firmada.", linkEvidencia:"", responsable:"Bodega EPP / Ing. SSO", observaciones:"Cumplir Guía EPR ISPCh." },
-      { id:"M-10", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"EPP", area:"Taller Mantención Mecánica", medida:"Mantener Programa de Protección Respiratoria completo (Fit Test, capacitación, RESPEL).", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"Programa EPR y registros de Fit Test.", linkEvidencia:"", responsable:"Ing. SSO / Salud Ocupacional / Bodega", observaciones:"Incluye evaluación médica." },
-      { id:"S-01", informe:"HO.ZS.439.2026", agente:"Sílice y Polvos Fracción Respirable", jerarquia:"Ingeniería", area:"Mantenimiento", medida:"Mantener condiciones de trabajo y ventilación para control de Sílice.", fechaLimite:"Permanente", cumplimiento:"SI", avance:100, evidenciaRequerida:"Inspección periódica.", linkEvidencia:"", responsable:"Jefe Mantenimiento / Ing. SSO", observaciones:"Nivel de Riesgo 1." },
-      { id:"R-02", informe:"HO.ZS.416.2026", agente:"Ruido Ocupacional (PREXOR)", jerarquia:"Ingeniería", area:"Plantas / Equipos", medida:"Ejecutar programa de control técnico de ruido según matriz MIRHO.", fechaLimite:"2026-11-29", cumplimiento:"NO", avance:0, evidenciaRequerida:"Plan técnico y órdenes de trabajo.", linkEvidencia:"", responsable:"Jefe Mantenimiento / Planificación", observaciones:"Revisar prioridad crítica." },
-      { id:"T-01", informe:"ITI-63654", agente:"Trastornos Musculoesqueléticos (TMERT)", jerarquia:"Capacitación", area:"12 puestos evaluados", medida:"Capacitación en Protocolo PVOTME / TMERT para trabajadores expuestos.", fechaLimite:"2027-01-19", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro de asistencia firmado.", linkEvidencia:"", responsable:"Ing. SSO / Supervisores", observaciones:"4 puestos críticos." }
-    ];
+    // LAS 35 MEDIDAS EXACTAS DEL EXCEL
+    const INITIAL_DATA = [{"id": "M-01", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Ingeniería", "jerarquiaDetalle": "Preventiva Primaria (Ingeniería)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Mantener las actuales condiciones de trabajo y ventilación en Taller de Mantención Mecánica para evitar incremento en concentraciones de Manganeso (sin requerimiento de nueva extracción localizada por Nivel de Riesgo 1).", "plazoLegal": "Permanente / No aplica plazo fijo", "fechaLimite": "Permanente", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registro de inspección periódica de condiciones de ventilación y orden en Taller Mecánico.", "linkEvidencia": "", "responsable": "Jefe de Mantención / Ing. SSO", "observaciones": "Nivel de Riesgo 1 (CPP 0,095 mg/m3 = 11% LPP)."}, {"id": "M-02", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Capacitar anualmente (mín. 1 hora cronológica) a trabajadores de Taller respecto a Manganeso: vías de ingreso, efectos agudos/crónicos, medidas de control, uso correcto de EPP y hábitos de higiene (Punto VIII Protocolo MINSAL).", "plazoLegal": "Según programa anual (periodicidad anual)", "fechaLimite": "2026-12-30", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Registro firmado de capacitación, programa/temario (mín. 1 hr) y evaluación de aprendizaje.", "linkEvidencia": "", "responsable": "Ing. SSO / Capacitación", "observaciones": "Incluir en Programa Anual de Capacitación."}, {"id": "M-03", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Implementar medidas de higiene personal mediante lavado de manos y rostro con jabón antes/después de comer, beber o fumar y al finalizar la jornada, realizando capacitación específica sobre el tema.", "plazoLegal": "10 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-14", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registro firmado de difusión/capacitación de hábitos de higiene y verificación de disponibilidad de jabón/lavamanos.", "linkEvidencia": "", "responsable": "Ing. SSO / Supervisor Taller", "observaciones": "Prohibido trasladar ropa de trabajo contaminada al hogar."}, {"id": "M-04", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Elaborar mapa de riesgos por metal que indique los lugares con exposición a Manganeso y sus respectivos Niveles de Riesgo (según Tabla N° 1 del Protocolo, relación CPP/LPP).", "plazoLegal": "7 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-11", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Plano / Mapa de Riesgos actualizado y publicado en sector Taller Mecánico.", "linkEvidencia": "", "responsable": "Ing. SSO", "observaciones": "Indicar Nivel de Riesgo 1 para Soldador y Jefe Mecánico."}, {"id": "M-05", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Instalar señalética en lugares visibles del Taller que indique la presencia de riesgo por exposición a Manganeso y la prohibición de comer, beber o fumar en el área.", "plazoLegal": "10 días corridos desde recepción (Nov 2026)", "fechaLimite": "2026-11-14", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Registro fotográfico de señalética instalada en accesos y zonas de soldadura.", "linkEvidencia": "", "responsable": "Supervisor Taller / Ing. SSO", "observaciones": "Verificar visibilidad y materialidad durable."}, {"id": "M-06", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Informar a cada trabajador (ODI / IRL) acerca de los riesgos de exposición a Manganeso, medidas preventivas y procedimientos de trabajo correcto conforme a Arts. 15° y 16° del D.S. N° 44/2024.", "plazoLegal": "90 días desde entrega informe (Feb 2027)", "fechaLimite": "2027-02-02", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Comprobantes firmados de Información de Riesgos Laborales (Art. 15° D.S. 44) por trabajador.", "linkEvidencia": "", "responsable": "Ing. SSO / Línea de Mando", "observaciones": "Aplica a personal propio y coordinación con contratistas."}, {"id": "M-07", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Comité Paritario (CPHS) / Sindicatos / Trabajadores", "medida": "Informar al Comité Paritario de Higiene y Seguridad, Departamento de Prevención, sindicatos y trabajadores sobre los resultados del informe técnico y medidas prescritas (Punto III Protocolo MINSAL).", "plazoLegal": "30 días desde entrega informe (Dic 2026)", "fechaLimite": "2026-12-04", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Acta de reunión CPHS firmada y registros de difusión a trabajadores y sindicatos.", "linkEvidencia": "", "responsable": "Ing. SSO / Presidente CPHS", "observaciones": "Respaldo obligatorio ante fiscalización ASR."}, {"id": "M-08", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Sistema de Gestión SST / CPHS", "medida": "Actualizar Sistema de Gestión de Riesgos (D.S. N° 76 / Art. 66 bis Ley 16.744) incorporando el agente Manganeso y establecer cronograma anual de implementación y verificación (incluyendo programa CPHS).", "plazoLegal": "90 días desde entrega informe (Feb 2027)", "fechaLimite": "2027-02-02", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Documento SG-SST actualizado, matriz MIRHO y cronograma anual de actividades CPHS/SSO.", "linkEvidencia": "", "responsable": "Ing. SSO / CPHS", "observaciones": "Incorporar seguimiento de efectividad de medidas."}, {"id": "M-09", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "EPP", "jerarquiaDetalle": "Preventiva Terciaria (EPP)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Verificar que los equipos de protección respiratoria entregados (respirador medio rostro doble vía Air S950 / 3M 6000 con filtros 3M 2091 o 7093 tipo P100) estén vigentes en Registro ISP.", "plazoLegal": "5 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-09", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Ficha técnica, certificado ISP vigente y registro de entrega de EPR firmado por trabajadores.", "linkEvidencia": "", "responsable": "Bodega EPP / Ing. SSO", "observaciones": "Cumplir Guía Selección y Control EPR ISPCh."}, {"id": "M-10", "informe": "HO.ZS.417.2026", "agente": "Metales en Aire (Manganeso)", "fechaEmision": "2026-11-04", "jerarquia": "EPP", "jerarquiaDetalle": "Preventiva Terciaria (EPP)", "area": "Taller Mantención Mecánica (Soldador / Jefe Mecánico)", "medida": "Mantener Programa de Protección Respiratoria completo (letras a a j): evaluación riesgo, áreas de uso, selección participativa, pruebas de ajuste (fit test cada 12 meses), capacitación teórico-práctica, criterios recambio, evaluación salud y disposición final filtros (RESPEL).", "plazoLegal": "90 días desde entrega informe (Feb 2027)", "fechaLimite": "2027-02-02", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Documento Programa Protección Respiratoria, registros de Fit Test individual, capacitación teórico-práctica y procedimiento RESPEL.", "linkEvidencia": "", "responsable": "Ing. SSO / Salud Ocupacional / Bodega", "observaciones": "Incluye evaluaciones médicas de aptitud uso EPR."}, {"id": "S-01", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Ingeniería", "jerarquiaDetalle": "Preventiva Primaria (Ingeniería)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Adoptar medidas preventivas operacionales para evitar aumento de Polvo Fracción Respirable (que alcanzó 75% LPP en GES Mecánico), aplicando métodos de supresión de polvo (ej. humectación) cuando la tarea lo permita.", "plazoLegal": "Permanente / No aplica plazo fijo", "fechaLimite": "Permanente", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Instructivo operacional de humectación/supresión de polvo y registros fotográficos en terreno.", "linkEvidencia": "", "responsable": "Jefe Mantenimiento / Supervisor", "observaciones": "Sílice <LC (Nivel 1), pero Polvo Fracción Respirable = 75% LPP en GES01."}, {"id": "S-02", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Capacitar a trabajadores de Mantenimiento sobre sílice libre cristalizada y polvos respirables: origen, riesgos a la salud, procedimientos seguros de trabajo y uso correcto/permanente de protección respiratoria.", "plazoLegal": "Según programa de capacitación", "fechaLimite": "2026-12-30", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registro firmado y detallado de capacitación, presentación/material y evaluación.", "linkEvidencia": "", "responsable": "Ing. SSO / Capacitación", "observaciones": "Mantener medida de forma indefinida en plan anual."}, {"id": "S-03", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Implementar medidas de higiene personal en Mantenimiento mediante lavado de manos y rostro con jabón antes y después de realizar actividades fuera del proceso, realizando capacitación al respecto.", "plazoLegal": "10 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-21", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registro firmado de capacitación de higiene personal y verificación de instalaciones sanitarias.", "linkEvidencia": "", "responsable": "Supervisor Mantenimiento / Ing. SSO", "observaciones": "Prevenir ingestión/contaminación secundaria."}, {"id": "S-04", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Informar a cada trabajador los riesgos de sus labores, medidas preventivas, métodos correctos y resultados del informe técnico, ejecutando capacitaciones teórico-prácticas periódicas con evaluación (Arts. 15° y 16° D.S. 44).", "plazoLegal": "7 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-18", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registros ODI/IRL firmados, actas de difusión de resultados y evaluaciones teórico-prácticas.", "linkEvidencia": "", "responsable": "Ing. SSO / Línea de Mando", "observaciones": "Garantizar verificación de aprendizaje efectivo."}, {"id": "S-05", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Comité Paritario / Sindicatos / Trabajadores", "medida": "Informar a Comité Paritario (CPHS), Sindicatos, trabajadores y sus representantes sobre los resultados del informe de sílice y polvos (Punto 6.6 Protocolo Sílice MINSAL) con respaldo firmado.", "plazoLegal": "7 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-18", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Acta de difusión firmada por asistentes (CPHS, sindicatos y trabajadores) disponible para ASR.", "linkEvidencia": "", "responsable": "Ing. SSO / Presidente CPHS", "observaciones": "Obligatorio para fiscalización Autoridad Sanitaria."}, {"id": "S-06", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Preventiva Secundaria (Administrativa)", "area": "Sistema de Gestión SST / Mantenimiento", "medida": "Actualizar el Plan/Programa o Sistema de Gestión de Riesgos para controlar integralmente la exposición a sílice y establecer cronograma anual de implementación y verificación de efectividad.", "plazoLegal": "90 días desde entrega informe (Feb 2027)", "fechaLimite": "2027-02-09", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Programa de Gestión Riesgo Sílice actualizado y cronograma anual con responsables y fechas.", "linkEvidencia": "", "responsable": "Ing. SSO", "observaciones": "Alineado con metas PLANESI 2030."}, {"id": "S-07", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Vigilancia de la Salud", "jerarquiaDetalle": "Preventiva Secundaria (Vigilancia Salud)", "area": "Mantenimiento - GES01 Mecánico (10 trabajadores)", "medida": "Gestionar el ingreso preventivo del personal perteneciente al GES01 Mecánico (10 hombres) al Programa de Vigilancia de la Salud IST por exposición a Polvo Fracción Respirable (CPP 1,789 mg/m3 = 75% LPP, supera 50% LPP).", "plazoLegal": "10 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-21", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Nómina de trabajadores expuestos enviada a IST y comprobante de ingreso a Vigilancia de la Salud.", "linkEvidencia": "", "responsable": "Ing. SSO / Salud Ocupacional", "observaciones": "GES02 Operador Mantenedor (7% LPP) no ingresa."}, {"id": "S-08", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "EPP", "jerarquiaDetalle": "Preventiva Terciaria (EPP)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Verificar en un plazo de 5 días que los respiradores de medio rostro doble vía con filtros P100 o P3 entregados al personal de Mantenimiento se encuentren acreditados en el Registro de EPP del ISPCh.", "plazoLegal": "5 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-16", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Certificado de inscripción RFI ISPCh vigente y registro de entrega de respirador + filtros P100/P3.", "linkEvidencia": "", "responsable": "Bodega EPP / Ing. SSO", "observaciones": "Ver Tabla N° 14 del informe."}, {"id": "S-09", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "EPP", "jerarquiaDetalle": "Preventiva Terciaria (EPP)", "area": "Mantenimiento (GES01 Mecánico / GES02 Operador Mantenedor)", "medida": "Establecer e implementar Programa de Protección Respiratoria (letras a a i): evaluación riesgo, áreas de uso, selección participativa (Guía ISP v2.0), prueba de ajuste (Fit Test cada 12 meses), información, capacitación teórico-práctica con verificación, recambio, aptitud médica y disposición final de filtros.", "plazoLegal": "30 días desde entrega informe (Dic 2026)", "fechaLimite": "2026-12-11", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Programa EPR aprobado, registros individuales de Fit Test, pruebas/checklists de capacitación y protocolo disposición filtros.", "linkEvidencia": "", "responsable": "Ing. SSO / Salud Ocupacional / Bodega", "observaciones": "Incluir prueba de chequeo diario presión positiva/negativa."}, {"id": "S-10", "informe": "HO.ZS.439.2026", "agente": "Sílice y Polvos Fracción Respirable", "fechaEmision": "2026-11-11", "jerarquia": "Administrativa", "jerarquiaDetalle": "Otras Prescripciones (SUSESO)", "area": "Empresas Contratistas / Gestión Interna", "medida": "Informar por escrito a empresas contratistas los niveles de exposición a sílice por área (Circular 3064 SUSESO) y desarrollar la Pauta de Autoevaluación frente al Riesgo de Exposición a Sílice (Circular N° 2971 SUSESO).", "plazoLegal": "30 días (gestión inmediata recomendada)", "fechaLimite": "2026-12-11", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Cartas/comunicaciones formales a contratistas y Pauta de Autoevaluación Circular 2971 completada.", "linkEvidencia": "", "responsable": "Ing. SSO / Administrador Contratos", "observaciones": "Link pauta incluido en sección 9.5 del informe."}, {"id": "R-01", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Ingeniería", "jerarquiaDetalle": "Control Técnico (Ingeniería)", "area": "Taller Mantención Mecánica - GES Mecánico 01 (DRD 0,97 - Con Riesgo)", "medida": "Mantener esmeriles angulares (4,5\" y 9\") y discos en condiciones técnicas óptimas: usar discos compatibles, retirar discos desgastados/fisurados/desbalanceados, verificar brida/guarda, fijar piezas en prensa/tornillo de banco y evaluar compra de discos de bajo ruido y herramientas de menor emisión sonora.", "plazoLegal": "12 meses según PREXOR (Oct 2027)", "fechaLimite": "2027-10-30", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registros de inspección pre-uso de esmeriles, pautas de mantención periódica y cotizaciones/fichas técnicas de discos de bajo ruido.", "linkEvidencia": "", "responsable": "Jefe Taller Mecánico / Adquisiciones", "observaciones": "GES Mecánico 01 superó Dosis de Acción (DRD = 0,97 >= 0,5)."}, {"id": "R-02", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Administrativa", "jerarquiaDetalle": "Control Administrativo", "area": "Todos los GES Evaluados (Taller, Pta. Agua, Chancador, Correas, Harneros, SEP)", "medida": "Mantener actualizado programa de mantenimiento mecánico y/o eléctrico periódico y predictivo a todas las máquinas, herramientas y equipos de los sectores evaluados, llevando hoja de vida o bitácora por equipo.", "plazoLegal": "30 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-29", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Programa de mantenimiento preventivo/predictivo actualizado y hojas de vida/bitácoras de equipos.", "linkEvidencia": "", "responsable": "Jefe Mantenimiento / Planificación", "observaciones": "Evitar aumento de emisión sonora por desgaste mecánico."}, {"id": "R-03", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Administrativa", "jerarquiaDetalle": "Control Administrativo", "area": "Todos los GES Evaluados (Áreas con NPS >= 82 dBA)", "medida": "Instalar señalética de advertencia de peligro por ruido elevado y obligatoriedad de uso de protección auditiva en lugares visibles de todos los sectores/zonas con niveles elevados de ruido.", "plazoLegal": "30 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-29", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Registro fotográfico de señalética instalada en accesos de áreas ruidosas.", "linkEvidencia": "", "responsable": "Ing. SSO / Supervisores de Área", "observaciones": "Verificar sectores críticos Tabla N° 3."}, {"id": "R-04", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Administrativa", "jerarquiaDetalle": "Control Administrativo", "area": "Todos los GES Evaluados", "medida": "Reemplazar señaléticas de ruido deterioradas o con información poco específica y verificar su correcta ubicación visible en los sectores evaluados.", "plazoLegal": "30 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-29", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Checklist de inspección de señalética y fotos antes/después del reemplazo.", "linkEvidencia": "", "responsable": "Ing. SSO / CPHS", "observaciones": "Complementa medida R-03."}, {"id": "R-05", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Capacitación", "jerarquiaDetalle": "Control Administrativo (Capacitación)", "area": "Todos los GES Evaluados", "medida": "Capacitar a los trabajadores sobre uso correcto y permanente de protectores auditivos (orejera MSA XLS), limpieza, mantención y sustitución oportuna, dejando registros firmados y detallados (Art. 13° D.S. 44/2024).", "plazoLegal": "30 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-29", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registro firmado de capacitación en uso/mantención de EPA y material instruccional.", "linkEvidencia": "", "responsable": "Ing. SSO / Capacitación", "observaciones": "Cumplimiento Art. 13° D.S. N° 44/2024."}, {"id": "R-06", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "EPP", "jerarquiaDetalle": "Protección Personal y Vigilancia Salud", "area": "GES Mecánico 01 (6 trabajadores - Con Riesgo HSNL)", "medida": "Generar/actualizar Informe con Nómina de Expuestos (INE) en plataforma IST e incorporar a los trabajadores del GES Mecánico 01 al Programa de Vigilancia de la Salud Auditiva (Nivel Seguimiento 1, audiometría cada 3 años).", "plazoLegal": "Inmediato / 30 días desde entrega informe", "fechaLimite": "2026-11-29", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Comprobante carga INE en plataforma IST y citación/ejecución de audiometrías base/seguimiento.", "linkEvidencia": "", "responsable": "Ing. SSO / Salud Ocupacional", "observaciones": "Orejera MSA XLS calificada como 'Adecuada' (NPS'A 60-80 dBA)."}, {"id": "R-07", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "EPP", "jerarquiaDetalle": "Protección Personal (Programa EPA)", "area": "Todos los GES Evaluados (Énfasis GES Mecánico 01)", "medida": "Mantener operativo el Programa de Protección Auditiva (Guía ISPCh): entrenamiento en colocación/compatibilidad con otros EPP, supervisión periódica por jefaturas (ejemplo de uso), control de deterioro y recambio oportuno.", "plazoLegal": "Permanente / Seguimiento continuo", "fechaLimite": "Permanente", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Documento Programa Protección Auditiva, inspecciones de uso en terreno y registros de recambio de almohadillas/orejeras.", "linkEvidencia": "", "responsable": "Supervisores / Ing. SSO / Bodega", "observaciones": "Jefaturas deben usar EPA siempre al ingresar a zonas ruidosas."}, {"id": "R-08", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Capacitación", "jerarquiaDetalle": "Capacitación e Información (D.S. 44)", "area": "Todos los GES Evaluados", "medida": "Informar a cada trabajador los riesgos de exposición a ruido, medidas preventivas, procedimientos seguros y resultados del informe técnico (Art. 15° D.S. N° 44), manteniendo registros firmados.", "plazoLegal": "30 días desde entrega informe (Nov 2026)", "fechaLimite": "2026-11-29", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Registros ODI/IRL firmados y actas de difusión de resultados del informe HO.ZS.416.2026.", "linkEvidencia": "", "responsable": "Ing. SSO / Línea de Mando", "observaciones": "Aplica a todos los GES evaluados."}, {"id": "R-09", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Capacitación", "jerarquiaDetalle": "Capacitación Periódica (D.S. 44)", "area": "Todos los GES Evaluados", "medida": "Ejecutar capacitaciones teórico-prácticas periódicas en prevención de riesgos laborales incluyendo salud auditiva y autocuidado, con evaluación de aprendizaje (Art. 16° D.S. N° 44).", "plazoLegal": "De acuerdo al Programa Anual de la empresa", "fechaLimite": "2026-12-30", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Registros de asistencia firmados y evaluaciones de aprendizaje aprobadas.", "linkEvidencia": "", "responsable": "Ing. SSO / Capacitación", "observaciones": "Incluir en cronograma anual de capacitación."}, {"id": "R-10", "informe": "HO.ZS.416.2026", "agente": "Ruido Ocupacional (PREXOR)", "fechaEmision": "2026-10-30", "jerarquia": "Vigilancia de la Salud", "jerarquiaDetalle": "Vigilancia Salud (Egreso)", "area": "Trabajadores GES Mecánico 01 (Con Riesgo)", "medida": "Coordinar y realizar audiometrías de egreso (examen post-ocupacional) a trabajadores expuestos con riesgo que se desvinculen de la empresa, notificando formalmente al IST.", "plazoLegal": "Cuando corresponda (ante desvinculación)", "fechaLimite": "Cuando corresponda", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Protocolo de aviso de desvinculación a IST y comprobantes de solicitud de audiometría de egreso (cuando aplique).", "linkEvidencia": "", "responsable": "RR.HH. / Salud Ocupacional / Ing. SSO", "observaciones": "Aplicar cada vez que ocurra un término de contrato en GES con riesgo."}, {"id": "T-01", "informe": "ITI-63654", "agente": "Trastornos Musculoesqueléticos (TMERT)", "fechaEmision": "2026-10-19", "jerarquia": "Administrativa", "jerarquiaDetalle": "Control Administrativo (PTS)", "area": "Mecánico, Operador Mantenedor, Eléctricos, Bodeguero (30 trab. críticos)", "medida": "Elaborar, difundir e implementar Procedimiento de Trabajo Seguro (PTS) para entrega, retiro y traslado de herramientas y materiales: identificación/rotulación previa de pesos, metodología segura, uso obligatorio de ayudas mecánicas sobre 20 kg y verificación periódica.", "plazoLegal": "90 días desde informe (19/01/2027)", "fechaLimite": "2027-01-19", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Documento PTS aprobado, evidencia de rotulación de pesos en herramientas/materiales, registros de difusión firmados y listas de chequeo.", "linkEvidencia": "", "responsable": "Ing. SSO / Jefes Mantenimiento y Bodega", "observaciones": "Límite máximo manipulación manual individual sin ayuda mecánica: 20 kg."}, {"id": "T-02", "informe": "ITI-63654", "agente": "Trastornos Musculoesqueléticos (TMERT)", "fechaEmision": "2026-10-19", "jerarquia": "Administrativa", "jerarquiaDetalle": "Control Administrativo (Pausas)", "area": "Mecánico, Operador Mantenedor, Eléctricos, Bodeguero", "medida": "Implementar Procedimiento de pausas y ejercicios compensatorios: pausas de recuperación de 10 minutos cada 50 minutos de trabajo continuo en tareas con posturas estáticas/forzadas o repetitivas, más ejercicios de elongación 2 veces por jornada (antes de colación y término de turno).", "plazoLegal": "90 días desde informe (19/01/2027)", "fechaLimite": "2027-01-19", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Procedimiento de pausas aprobado, registros de difusión y bitácoras/fotos de ejecución de pausas y elongaciones en terreno.", "linkEvidencia": "", "responsable": "Supervisores / Ing. SSO", "observaciones": "Favorecer recuperación de MMSS, MMII y columna."}, {"id": "T-03", "informe": "ITI-63654", "agente": "Trastornos Musculoesqueléticos (TMERT)", "fechaEmision": "2026-10-19", "jerarquia": "Capacitación", "jerarquiaDetalle": "Control Administrativo (Capacitación MMC)", "area": "Mecánico, Operador Mantenedor, Eléctricos, Bodeguero", "medida": "Capacitar a los trabajadores en técnicas correctas de Manejo Manual de Cargas (MMC), empuje y arrastre según Guía Técnica MINTRAB (postura, fuerza, agarre, desplazamiento y uso de ayudas mecánicas).", "plazoLegal": "90 días desde informe (19/01/2027)", "fechaLimite": "2027-01-19", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Registro firmado de capacitación MMC, material didáctico Guía MINTRAB y evaluación.", "linkEvidencia": "", "responsable": "Ing. SSO / Organismo Administrador (IST)", "observaciones": "Dirigido a los 4 puestos con condición No Aceptable."}, {"id": "T-04", "informe": "ITI-63654", "agente": "Trastornos Musculoesqueléticos (TMERT)", "fechaEmision": "2026-10-19", "jerarquia": "Capacitación", "jerarquiaDetalle": "Control Administrativo (Capacitación PVOTME)", "area": "Mecánico, Operador Mantenedor, Eléctricos, Bodeguero", "medida": "Ejecutar capacitación integral sobre Trastornos Musculoesqueléticos (TME) conforme al PVOTME vigente (duración total 8 horas, mínimo 50% práctico, periodicidad cada 2 años): factores de riesgo, medidas preventivas, uso ayudas mecánicas y posturas seguras.", "plazoLegal": "90 días desde informe (19/01/2027)", "fechaLimite": "2027-01-19", "cumplimiento": "NO", "avance": 0, "evidenciaRequerida": "Certificados/registros firmados de curso 8 horas (teórico-práctico 50%/50%) y evaluación aprobada.", "linkEvidencia": "", "responsable": "Ing. SSO / IST", "observaciones": "Periodicidad de actualización cada 2 años."}, {"id": "T-05", "informe": "ITI-63654", "agente": "Trastornos Musculoesqueléticos (TMERT)", "fechaEmision": "2026-10-19", "jerarquia": "Vigilancia de la Salud", "jerarquiaDetalle": "Vigilancia de la Salud (PVOTME)", "area": "Operador Mantenedor (15), Eléctrico (6), Mecánico (6), Bodeguero (3)", "medida": "Incorporar a los 4 puestos de trabajo con condición No Aceptable / Crítica (total 30 trabajadores según Anexo N° 1) al Programa de Vigilancia de la Salud por exposición a factores de riesgo TMERT.", "plazoLegal": "Inmediato / Plazo máximo 90 días (19/01/2027)", "fechaLimite": "2027-01-19", "cumplimiento": "SI", "avance": 100, "evidenciaRequerida": "Nómina INE enviada a IST y comprobante de ingreso de los 30 trabajadores a Vigilancia de la Salud TMERT.", "linkEvidencia": "", "responsable": "Ing. SSO / Salud Ocupacional", "observaciones": "Ver Anexo N° 1 Informe ITI-63654 (posterior verificación IST a los 90 días)."}];
 
     let allItems = [];
     let currentUser = null;
@@ -322,52 +469,72 @@
     document.getElementById("printDate").textContent = new Date().toLocaleDateString("es-CL");
 
     function isOverdue(item) {
-      if (item.cumplimiento === "SI" || !item.fechaLimite || item.fechaLimite === "Permanente") return false;
+      if (item.cumplimiento === "SI" || !item.fechaLimite || item.fechaLimite === "Permanente" || item.fechaLimite === "Cuando corresponda") return false;
       const today = new Date(); today.setHours(0,0,0,0);
       const due = new Date(item.fechaLimite + "T00:00:00");
       return !isNaN(due) && due < today;
     }
 
-    // Escuchar estado de autenticación
+    window.switchView = (view) => {
+      ["dashboard", "matriz", "evidencias", "reportes"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+        const nav = document.getElementById("nav-" + v);
+        if (nav) nav.classList.toggle("active", v === view);
+      });
+      document.getElementById("kpiSection").classList.toggle("hidden", view === "evidencias");
+      if (view === "dashboard") updateDashboard();
+    };
+
+    window.printReport = () => {
+      switchView("dashboard");
+      setTimeout(() => window.print(), 300);
+    };
+
+    // Auth Listener
     auth.onAuthStateChanged(user => {
       currentUser = user;
-      const badge = document.getElementById("roleBadge");
-      const btnLogin = document.getElementById("btnLoginModal");
-      const btnLogout = document.getElementById("btnLogout");
-      const btnSeed = document.getElementById("btnSeedData");
+      const label = document.getElementById("sidebarRoleLabel");
+      const email = document.getElementById("sidebarUserEmail");
+      const btnLogin = document.getElementById("btnLoginSidebar");
+      const btnLogout = document.getElementById("btnLogoutSidebar");
+      const btnSeed = document.getElementById("btnSeedTop");
 
       if (user) {
-        badge.textContent = `Admin: ${user.email}`;
-        badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium";
+        label.textContent = "Administrador SSO";
+        email.textContent = user.email;
         btnLogin.classList.add("hidden");
         btnLogout.classList.remove("hidden");
         btnSeed.classList.remove("hidden");
       } else {
-        badge.textContent = "Perfil: Solo Visualización";
-        badge.className = "text-xs px-3 py-1.5 rounded-full bg-slate-700 text-slate-100 font-medium";
+        label.textContent = "Solo Visualización";
+        email.textContent = "Invitado público";
         btnLogin.classList.remove("hidden");
         btnLogout.classList.add("hidden");
         btnSeed.classList.add("hidden");
       }
-      renderTable();
+      renderAllTables();
     });
 
-    // Escuchar datos en tiempo real desde Firestore
+    // Firestore Realtime Listener
     db.collection(COLLECTION).orderBy("id").onSnapshot(snap => {
       if (snap.empty) {
         allItems = [...INITIAL_DATA];
-        document.getElementById("connStatus").textContent = "Conectado a Firestore (colección vacía — usando vista previa local hasta que un Admin cargue datos).";
+        document.getElementById("connStatus").textContent = "Mostrando las 35 medidas locales (inicia sesión y pulsa 'Cargar 35 Medidas a Firestore' para sincronizar en la nube).";
       } else {
-        allItems = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-        document.getElementById("connStatus").textContent = `Sincronizado en tiempo real con Firestore (${allItems.length} medidas).`;
+        // Merge in case firestore only had partial seed
+        const map = new Map();
+        INITIAL_DATA.forEach(item => map.set(item.id, item));
+        snap.docs.forEach(doc => map.set(doc.id, { ...map.get(doc.id), ...doc.data(), id: doc.id }));
+        allItems = Array.from(map.values()).sort((a,b) => a.id.localeCompare(b.id));
+        document.getElementById("connStatus").textContent = `Sincronizado con Firestore (${snap.size} en nube / ${allItems.length} medidas totales).`;
       }
       updateDashboard();
-      renderTable();
+      renderAllTables();
     }, err => {
       allItems = [...INITIAL_DATA];
-      document.getElementById("connStatus").textContent = "Error al leer Firestore: " + err.message;
+      document.getElementById("connStatus").textContent = "Vista local (35 medidas) — Firestore: " + err.message;
       updateDashboard();
-      renderTable();
+      renderAllTables();
     });
 
     function getFilteredItems() {
@@ -406,7 +573,6 @@
       document.getElementById("kpiAvance").textContent = `${avg}%`;
       document.getElementById("kpiAvanceBar").style.width = `${avg}%`;
 
-      // Gráfico por Informe
       const informes = ["HO.ZS.417.2026", "HO.ZS.439.2026", "HO.ZS.416.2026", "ITI-63654"];
       const siCounts = informes.map(inf => allItems.filter(i => i.informe === inf && i.cumplimiento === "SI").length);
       const noCounts = informes.map(inf => allItems.filter(i => i.informe === inf && i.cumplimiento === "NO").length);
@@ -415,74 +581,81 @@
       chartInformes = new Chart(document.getElementById("chartInformes"), {
         type: "bar",
         data: {
-          labels: ["Manganeso", "Sílice", "Ruido (PREXOR)", "TMERT"],
+          labels: ["HO.ZS.417.2026 (Manganeso)", "HO.ZS.439.2026 (Sílice)", "HO.ZS.416.2026 (PREXOR)", "ITI-63654 (TMERT)"],
           datasets: [
             { label: "Cumplidas (SI)", data: siCounts, backgroundColor: "#10b981", borderRadius: 4 },
-            { label: "Pendientes (NO)", data: noCounts, backgroundColor: "#f43f5e", borderRadius: 4 }
+            { label: "Pendientes (NO)", data: noCounts, backgroundColor: "#94a3b8", borderRadius: 4 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: false, beginAtZero: true }, y: { stacked: false } },
+          plugins: { legend: { position: 'bottom' } }
+        }
       });
 
-      // Gráfico Donut Estado
-      const enPlazo = no - vencidas;
+      const enPlazo = Math.max(0, no - vencidas);
       if (chartEstados) chartEstados.destroy();
       chartEstados = new Chart(document.getElementById("chartEstados"), {
         type: "doughnut",
         data: {
           labels: ["Cumplidas (SI)", "En Plazo (NO)", "Vencidas"],
-          datasets: [{ data: [si, Math.max(0, enPlazo), vencidas], backgroundColor: ["#10b981", "#f59e0b", "#ef4444"] }]
+          datasets: [{ data: [si, enPlazo, vencidas], backgroundColor: ["#10b981", "#f59e0b", "#ef4444"] }]
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
       });
     }
 
-    function renderTable() {
+    function renderAllTables() {
+      renderMainTable();
+      renderCriticalTable();
+      renderEvidenciasTable();
+    }
+
+    function renderMainTable() {
       const rows = getFilteredItems();
       const tbody = document.getElementById("tableBody");
       const empty = document.getElementById("emptyState");
       tbody.innerHTML = "";
-
-      if (rows.length === 0) {
-        empty.classList.remove("hidden");
-        return;
-      }
+      if (rows.length === 0) { empty.classList.remove("hidden"); return; }
       empty.classList.add("hidden");
 
       rows.forEach(it => {
         const overdue = isOverdue(it);
         const badgeEstado = it.cumplimiento === "SI"
-          ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">SI</span>`
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">SI</span>`
           : overdue
-            ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">VENCIDA</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">NO</span>`;
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">VENCIDA</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">EN PLAZO</span>`;
 
         const evCell = it.linkEvidencia
-          ? `<a href="${it.linkEvidencia}" target="_blank" rel="noopener" class="text-blue-600 hover:underline text-xs font-medium">Ver link</a>`
-          : `<span class="text-slate-400 text-xs">—</span>`;
+          ? `<a href="${it.linkEvidencia}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-medium">Ver link</a>`
+          : `<span class="text-slate-400">Sin link</span>`;
 
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-50 transition";
         tr.innerHTML = `
           <td class="px-3 py-3 font-bold text-slate-800 whitespace-nowrap">${it.id}</td>
           <td class="px-3 py-3 whitespace-nowrap">
-            <div class="font-medium text-xs text-slate-800">${it.informe}</div>
-            <div class="text-[11px] text-slate-500">${it.jerarquia}</div>
+            <div class="font-medium text-slate-800">${it.informe}</div>
+            <div class="text-[10px] text-slate-500">${it.jerarquia}</div>
           </td>
-          <td class="px-3 py-3 text-xs text-slate-700 max-w-xs">${it.medida}</td>
-          <td class="px-3 py-3 text-xs text-slate-600">${it.responsable || ""}</td>
-          <td class="px-3 py-3 text-xs whitespace-nowrap ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}">${it.fechaLimite || ""}</td>
+          <td class="px-3 py-3 text-slate-700 max-w-xs">${it.medida}</td>
+          <td class="px-3 py-3 text-slate-600">${it.responsable || ""}</td>
+          <td class="px-3 py-3 whitespace-nowrap ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}">${it.fechaLimite || ""}</td>
           <td class="px-3 py-3 text-center whitespace-nowrap">
-            <div class="text-xs font-semibold text-slate-700">${it.avance || 0}%</div>
-            <div class="w-16 bg-slate-200 h-1.5 rounded-full mx-auto mt-1 overflow-hidden">
-              <div class="h-1.5 rounded-full ${it.avance == 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${it.avance || 0}%"></div>
+            <div class="font-semibold text-slate-700">${it.avance || 0}%</div>
+            <div class="w-14 bg-slate-200 h-1.5 rounded-full mx-auto mt-1 overflow-hidden">
+              <div class="h-1.5 rounded-full ${it.avance == 100 ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${it.avance || 0}%"></div>
             </div>
           </td>
           <td class="px-3 py-3 text-center">${badgeEstado}</td>
           <td class="px-3 py-3 text-center">${evCell}</td>
           <td class="px-3 py-3 text-center no-print">
-            <button onclick="openDetail('${it.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-50 text-blue-700 font-medium border border-slate-200">
-              ${currentUser ? "Editar" : "Ver"}
+            <button onclick="openDetail('${it.id}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-50 text-blue-700 font-medium border border-slate-200">
+              ${currentUser ? "Editar / Link" : "Ver"}
             </button>
           </td>
         `;
@@ -490,18 +663,67 @@
       });
     }
 
-    // Eventos filtros
+    function renderCriticalTable() {
+      const tbody = document.getElementById("criticalTableBody");
+      const criticas = allItems.filter(isOverdue);
+      tbody.innerHTML = "";
+      criticas.forEach(it => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-rose-50/40";
+        tr.innerHTML = `
+          <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${it.id}</td>
+          <td class="px-4 py-3 whitespace-nowrap text-slate-600">${it.informe}</td>
+          <td class="px-4 py-3 text-slate-700 max-w-md">${it.medida}</td>
+          <td class="px-4 py-3 text-slate-600">${it.responsable}</td>
+          <td class="px-4 py-3 text-rose-600 font-bold whitespace-nowrap">${it.fechaLimite}</td>
+          <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">VENCIDA</span></td>
+          <td class="px-4 py-3 text-center">
+            <button onclick="openDetail('${it.id}')" class="text-blue-600 hover:underline font-medium">${currentUser ? "Gestionar" : "Ver"}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      if (criticas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No hay medidas vencidas.</td></tr>`;
+      }
+    }
+
+    function renderEvidenciasTable() {
+      const tbody = document.getElementById("evidenciasTableBody");
+      tbody.innerHTML = "";
+      allItems.forEach(it => {
+        const evLink = it.linkEvidencia
+          ? `<a href="${it.linkEvidencia}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-medium inline-flex items-center gap-1"><i data-lucide="external-link" class="w-3 h-3"></i> Abrir enlace</a>`
+          : `<span class="text-slate-400">Pendiente de vincular</span>`;
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+        tr.innerHTML = `
+          <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${it.id}</td>
+          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${it.informe}</td>
+          <td class="px-4 py-3 text-slate-700 max-w-md">${it.evidenciaRequerida || "-"}</td>
+          <td class="px-4 py-3 whitespace-nowrap">${evLink}</td>
+          <td class="px-4 py-3 text-center">
+            <button onclick="openDetail('${it.id}')" class="px-3 py-1 rounded bg-csh hover:bg-blue-900 text-white font-medium text-[11px]">
+              ${currentUser ? "Subir / Editar Link" : "Ver detalle"}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      lucide.createIcons();
+    }
+
     ["filterSearch", "filterInforme", "filterEstado", "filterJerarquia"].forEach(id => {
-      document.getElementById(id).addEventListener("input", renderTable);
-      document.getElementById(id).addEventListener("change", renderTable);
+      document.getElementById(id).addEventListener("input", renderMainTable);
+      document.getElementById(id).addEventListener("change", renderMainTable);
     });
 
-    // Login / Logout
-    document.getElementById("btnLoginModal").onclick = () => {
+    window.openLogin = () => {
       document.getElementById("loginError").classList.add("hidden");
       document.getElementById("loginModal").classList.remove("hidden");
     };
     window.closeLogin = () => document.getElementById("loginModal").classList.add("hidden");
+    window.logoutUser = () => auth.signOut();
 
     document.getElementById("loginForm").onsubmit = async (e) => {
       e.preventDefault();
@@ -517,9 +739,6 @@
       }
     };
 
-    document.getElementById("btnLogout").onclick = () => auth.signOut();
-
-    // Detalle y Edición
     window.openDetail = (id) => {
       const it = allItems.find(x => x.id === id);
       if (!it) return;
@@ -529,6 +748,7 @@
       document.getElementById("modalMedida").textContent = it.medida;
       document.getElementById("modalArea").textContent = it.area || "-";
       document.getElementById("modalFecha").textContent = it.fechaLimite || "-";
+      document.getElementById("modalPlazo").textContent = it.plazoLegal || "-";
       document.getElementById("modalEvReq").textContent = it.evidenciaRequerida || "-";
 
       document.getElementById("editCumpl").value = it.cumplimiento || "NO";
@@ -538,12 +758,8 @@
       document.getElementById("editObs").value = it.observaciones || "";
 
       const openBtn = document.getElementById("openLinkBtn");
-      if (it.linkEvidencia) {
-        openBtn.href = it.linkEvidencia;
-        openBtn.classList.remove("hidden");
-      } else {
-        openBtn.classList.add("hidden");
-      }
+      if (it.linkEvidencia) { openBtn.href = it.linkEvidencia; openBtn.classList.remove("hidden"); }
+      else { openBtn.classList.add("hidden"); }
 
       const canEdit = Boolean(currentUser);
       ["editCumpl", "editAvance", "editLink", "editObs"].forEach(fid => {
@@ -576,34 +792,32 @@
       closeDetail();
     };
 
-    // Cargar datos iniciales en Firestore (solo admin)
-    document.getElementById("btnSeedData").onclick = async () => {
+    window.seedFirestore = async () => {
       if (!currentUser) return;
-      if (!confirm("¿Cargar/actualizar las medidas base en Firestore?")) return;
+      if (!confirm("¿Cargar las 35 medidas exactas del Excel en Cloud Firestore?")) return;
       const batch = db.batch();
       INITIAL_DATA.forEach(item => {
         const ref = db.collection(COLLECTION).doc(item.id);
         batch.set(ref, item, { merge: true });
       });
       await batch.commit();
-      alert("Datos iniciales cargados correctamente en Firestore.");
+      alert("¡Las 35 medidas fueron cargadas correctamente en Firestore!");
     };
 
-    // Exportar CSV compatible con Excel (UTF-8 con BOM)
-    document.getElementById("btnExportCSV").onclick = () => {
+    window.exportCSV = () => {
       const rows = getFilteredItems();
-      const headers = ["ID","Informe","Agente","Jerarquía","Área","Medida","Fecha Límite","Cumplimiento","% Avance","Responsable","Link Evidencia","Observaciones"];
+      const headers = ["ID","Informe","Agente","Jerarquía","Área","Medida","Plazo Legal","Fecha Límite","Cumplimiento","% Avance","Responsable","Evidencia Requerida","Link Evidencia","Observaciones"];
       const csv = [
         headers.join(";"),
         ...rows.map(r => [
-          r.id, r.informe, r.agente, r.jerarquia, r.area, r.medida, r.fechaLimite,
-          r.cumplimiento, r.avance + "%", r.responsable, r.linkEvidencia, r.observaciones
+          r.id, r.informe, r.agente, r.jerarquia, r.area, r.medida, r.plazoLegal, r.fechaLimite,
+          r.cumplimiento, r.avance + "%", r.responsable, r.evidenciaRequerida, r.linkEvidencia, r.observaciones
         ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"))
       ].join("\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "Seguimiento_IST_CSH_2026.csv";
+      a.download = "Seguimiento_IST_CSH_2026_35_Medidas.csv";
       a.click();
     };
 
