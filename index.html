@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seguimiento Prescripciones IST — CSH 2026</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .print-break { page-break-before: always; }
+    }
+    body { background-color: #f4f6f9; color: #1e293b; font-family: system-ui, -apple-system, sans-serif; }
+    .bg-csh { background-color: #0F2744; }
+    .text-csh { color: #0F2744; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior -->
+  <header class="bg-csh text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-white/10 p-2 rounded-lg font-bold tracking-wider text-sm">CSH</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Seguimiento Medidas de Control IST — 2026</h1>
+          <p class="text-xs text-blue-200">Gestión SSO • Higiene Ocupacional y Ergonomía (HUACHIPATO)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="roleBadge" class="text-xs px-3 py-1.5 rounded-full bg-slate-700 text-slate-100 font-medium">
+          Perfil: Solo Visualización
+        </span>
+        <button id="btnLoginModal" class="text-xs bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Acceso Responsable
+        </button>
+        <button id="btnLogout" class="hidden text-xs bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+
+    <!-- Título para Impresión PDF -->
+    <div class="hidden print:block border-b-2 border-slate-800 pb-3 mb-4">
+      <h1 class="text-2xl font-bold text-slate-900">Informe Ejecutivo — Seguimiento Prescripciones IST (CSH 2026)</h1>
+      <p class="text-sm text-slate-600">Compañía Siderúrgica Huachipato S.A. | Av. Gran Bretaña N° 2910, Talcahuano | Fecha reporte: <span id="printDate"></span></p>
+    </div>
+
+    <!-- Tarjetas KPI -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Total Medidas</p>
+        <p id="kpiTotal" class="text-3xl font-bold text-slate-800 mt-1">0</p>
+        <p class="text-xs text-slate-400 mt-1">4 informes IST</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-4">
+        <p class="text-xs font-medium text-emerald-700 uppercase">Cumplidas (SI)</p>
+        <p id="kpiSi" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+        <p id="kpiSiPct" class="text-xs text-emerald-600 mt-1">0%</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-rose-200 p-4">
+        <p class="text-xs font-medium text-rose-700 uppercase">Pendientes (NO)</p>
+        <p id="kpiNo" class="text-3xl font-bold text-rose-600 mt-1">0</p>
+        <p id="kpiNoPct" class="text-xs text-rose-600 mt-1">0%</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-amber-200 p-4">
+        <p class="text-xs font-medium text-amber-700 uppercase">Vencidas</p>
+        <p id="kpiVencidas" class="text-3xl font-bold text-amber-600 mt-1">0</p>
+        <p class="text-xs text-amber-600 mt-1">Fuera de plazo</p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-blue-200 p-4 col-span-2 sm:col-span-1">
+        <p class="text-xs font-medium text-blue-700 uppercase">Avance Promedio</p>
+        <p id="kpiAvance" class="text-3xl font-bold text-blue-700 mt-1">0%</p>
+        <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
+          <div id="kpiAvanceBar" class="bg-blue-600 h-2 rounded-full" style="width:0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 lg:col-span-2">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">Cumplimiento por Informe Técnico IST</h2>
+        <div class="h-60"><canvas id="chartInformes"></canvas></div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">Distribución por Estado</h2>
+        <div class="h-60"><canvas id="chartEstados"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Controles y Filtros -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold text-slate-800">Matriz de Medidas de Control</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSeedData" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i> Cargar Datos Iniciales en Firestore
+          </button>
+          <button id="btnExportCSV" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar Excel (CSV)
+          </button>
+          <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Informe PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input id="filterSearch" type="text" placeholder="Buscar por ID, medida, área o responsable..."
+          class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        <select id="filterInforme" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+          <option value="ALL">Todos los informes IST</option>
+          <option value="HO.ZS.417.2026">HO.ZS.417.2026 — Manganeso</option>
+          <option value="HO.ZS.439.2026">HO.ZS.439.2026 — Sílice</option>
+          <option value="HO.ZS.416.2026">HO.ZS.416.2026 — Ruido (PREXOR)</option>
+          <option value="ITI-63654">ITI-63654 — TMERT</option>
+        </select>
+        <select id="filterEstado" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+          <option value="ALL">Todos los estados</option>
+          <option value="SI">Cumplidas (SI)</option>
+          <option value="NO">Pendientes (NO)</option>
+          <option value="VENCIDA">Vencidas (fuera de plazo)</option>
+        </select>
+        <select id="filterJerarquia" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+          <option value="ALL">Todas las jerarquías</option>
+          <option value="Ingeniería">Ingeniería</option>
+          <option value="Administrativa">Administrativa</option>
+          <option value="Capacitación">Capacitación</option>
+          <option value="EPP">EPP</option>
+          <option value="Vigilancia de la Salud">Vigilancia de la Salud</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Tabla -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-3 py-3 font-semibold">ID</th>
+              <th class="px-3 py-3 font-semibold">Informe / Agente</th>
+              <th class="px-3 py-3 font-semibold">Medida de Control</th>
+              <th class="px-3 py-3 font-semibold">Responsable</th>
+              <th class="px-3 py-3 font-semibold">Fecha Límite</th>
+              <th class="px-3 py-3 font-semibold text-center">Avance</th>
+              <th class="px-3 py-3 font-semibold text-center">Estado</th>
+              <th class="px-3 py-3 font-semibold text-center">Evidencia</th>
+              <th class="px-3 py-3 font-semibold text-center no-print">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden p-8 text-center text-slate-500 text-sm">
+        No se encontraron medidas con los filtros seleccionados.
+      </div>
+    </section>
+
+    <!-- Estado de conexión -->
+    <footer class="text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2 pb-4 no-print">
+      <span id="connStatus">Conectando a Firebase Firestore...</span>
+      <span>Proyecto: <strong>ist-csh-2026</strong> • Perfil público solo lectura / Admin escritura autenticada</span>
+    </footer>
+  </main>
+
+  <!-- Modal Login -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-800 text-lg">Acceso Responsable SSO</h3>
+        <button onclick="closeLogin()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">Ingresa con tu correo y contraseña autorizados en Firebase Authentication para editar avances y adjuntar evidencias.</p>
+      <form id="loginForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Correo electrónico</label>
+          <input id="loginEmail" type="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Contraseña</label>
+          <input id="loginPass" type="password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-rose-600 font-medium"></p>
+        <button type="submit" class="w-full bg-csh hover:bg-blue-900 text-white py-2 rounded-lg text-sm font-medium transition">
+          Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer / Modal Detalle y Edición -->
+  <div id="detailModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-end no-print">
+    <div class="bg-white h-full max-w-md w-full shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-csh text-white p-4 flex justify-between items-center">
+        <div>
+          <h3 id="modalTitle" class="font-bold text-base">Detalle Medida</h3>
+          <p id="modalSubtitle" class="text-xs text-blue-200"></p>
+        </div>
+        <button onclick="closeDetail()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 space-y-4 text-sm">
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Prescripción IST</p>
+          <p id="modalMedida" class="text-slate-800"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-slate-500 block">Área / GES</span>
+            <strong id="modalArea" class="text-slate-800"></strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block">Fecha Límite</span>
+            <strong id="modalFecha" class="text-slate-800"></strong>
+          </div>
+          <div class="col-span-2">
+            <span class="text-slate-500 block">Evidencia Requerida</span>
+            <span id="modalEvReq" class="text-slate-700"></span>
+          </div>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <form id="editForm" class="space-y-4">
+          <input type="hidden" id="editId" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cumplimiento</label>
+              <select id="editCumpl" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white disabled:bg-slate-100">
+                <option value="SI">SI (Cumplida)</option>
+                <option value="NO">NO (Pendiente)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">% Avance: <span id="editAvanceLabel">0%</span></label>
+              <input id="editAvance" type="range" min="0" max="100" step="5" class="w-full mt-2 accent-blue-700 disabled:opacity-50" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Link de Evidencia (Google Drive / OneDrive / SharePoint)</label>
+            <input id="editLink" type="url" placeholder="https://drive.google.com/..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm disabled:bg-slate-100" />
+            <a id="openLinkBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1 text-xs text-blue-600 hover:underline mt-1.5 font-medium">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir evidencia adjunta
+            </a>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones / Estado Seguimiento</label>
+            <textarea id="editObs" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm disabled:bg-slate-100"></textarea>
+          </div>
+
+          <div id="adminSaveBar" class="hidden pt-2 flex gap-2">
+            <button type="submit" class="flex-1 bg-csh hover:bg-blue-900 text-white py-2.5 rounded-lg font-medium text-sm transition">
+              Guardar Cambios
+            </button>
+          </div>
+          <p id="readOnlyNote" class="text-xs text-slate-500 italic bg-slate-50 p-2 rounded">
+            Modo solo lectura. Inicia sesión como responsable para editar avances o enlazar evidencias.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs (funcionan directo en GitHub Pages sin build) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+  <script>
+    // 1. Tu configuración real de Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
+      authDomain: "ist-csh-2026.firebaseapp.com",
+      projectId: "ist-csh-2026",
+      storageBucket: "ist-csh-2026.firebasestorage.app",
+      messagingSenderId: "290655936367",
+      appId: "1:290655936367:web:95608f51781f94c484929a",
+      measurementId: "G-49891NT03D"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const COLLECTION = "medidas_ist_2026";
+
+    // Datos base iniciales de respaldo (si Firestore aún está vacío)
+    const INITIAL_DATA = [
+      { id:"M-01", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Ingeniería", area:"Taller Mantención Mecánica", medida:"Mantener condiciones actuales de ventilación en Taller Mecánico (Nivel de Riesgo 1).", fechaLimite:"Permanente", cumplimiento:"SI", avance:100, evidenciaRequerida:"Registro de inspección periódica de ventilación.", linkEvidencia:"", responsable:"Jefe de Mantención / Ing. SSO", observaciones:"Nivel de Riesgo 1 (CPP 0,095 mg/m3 = 11% LPP)." },
+      { id:"M-02", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Capacitación", area:"Taller Mantención Mecánica", medida:"Capacitar anualmente (mín. 1 hr) respecto a Manganeso: vías de ingreso, efectos, EPP e higiene.", fechaLimite:"2026-12-30", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro firmado, temario y evaluación.", linkEvidencia:"", responsable:"Ing. SSO / Capacitación", observaciones:"Incluir en Programa Anual de Capacitación." },
+      { id:"M-03", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Implementar medidas de higiene personal: lavado de manos y rostro antes de comer/beber.", fechaLimite:"2026-11-14", cumplimiento:"SI", avance:100, evidenciaRequerida:"Registro firmado de difusión y verificación de jabón.", linkEvidencia:"", responsable:"Ing. SSO / Supervisor Taller", observaciones:"Prohibido trasladar ropa contaminada al hogar." },
+      { id:"M-04", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Elaborar mapa de riesgos por metal indicando niveles de riesgo.", fechaLimite:"2026-11-11", cumplimiento:"SI", avance:100, evidenciaRequerida:"Plano / Mapa de Riesgos publicado en Taller.", linkEvidencia:"", responsable:"Ing. SSO", observaciones:"Indicar Nivel de Riesgo 1." },
+      { id:"M-05", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Instalar señalética visible de exposición a Manganeso y prohibición de comer/beber/fumar.", fechaLimite:"2026-11-14", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro fotográfico de señalética instalada.", linkEvidencia:"", responsable:"Supervisor Taller / Ing. SSO", observaciones:"Verificar durabilidad." },
+      { id:"M-06", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Taller Mantención Mecánica", medida:"Informar a cada trabajador (ODI / IRL) sobre riesgos de Manganeso (D.S. N° 44/2024).", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"Comprobantes IRL firmados.", linkEvidencia:"", responsable:"Ing. SSO / Línea de Mando", observaciones:"Aplica a propio y contratistas." },
+      { id:"M-07", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"CPHS / Sindicatos / Trabajadores", medida:"Informar al CPHS, Depto. Prevención, sindicatos y trabajadores sobre resultados.", fechaLimite:"2026-12-04", cumplimiento:"SI", avance:100, evidenciaRequerida:"Acta CPHS firmada y registros de difusión.", linkEvidencia:"", responsable:"Ing. SSO / Presidente CPHS", observaciones:"Respaldo ante fiscalización." },
+      { id:"M-08", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"Administrativa", area:"Sistema de Gestión SST / CPHS", medida:"Actualizar SG-SST incorporando Manganeso y cronograma anual.", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"SG-SST actualizado y matriz MIRHO.", linkEvidencia:"", responsable:"Ing. SSO / CPHS", observaciones:"Seguimiento de efectividad." },
+      { id:"M-09", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"EPP", area:"Taller Mantención Mecánica", medida:"Verificar EPR vigente en Registro ISP (filtros P100).", fechaLimite:"2026-11-09", cumplimiento:"SI", avance:100, evidenciaRequerida:"Ficha técnica, certificado ISP y entrega firmada.", linkEvidencia:"", responsable:"Bodega EPP / Ing. SSO", observaciones:"Cumplir Guía EPR ISPCh." },
+      { id:"M-10", informe:"HO.ZS.417.2026", agente:"Metales en Aire (Manganeso)", jerarquia:"EPP", area:"Taller Mantención Mecánica", medida:"Mantener Programa de Protección Respiratoria completo (Fit Test, capacitación, RESPEL).", fechaLimite:"2027-02-02", cumplimiento:"NO", avance:0, evidenciaRequerida:"Programa EPR y registros de Fit Test.", linkEvidencia:"", responsable:"Ing. SSO / Salud Ocupacional / Bodega", observaciones:"Incluye evaluación médica." },
+      { id:"S-01", informe:"HO.ZS.439.2026", agente:"Sílice y Polvos Fracción Respirable", jerarquia:"Ingeniería", area:"Mantenimiento", medida:"Mantener condiciones de trabajo y ventilación para control de Sílice.", fechaLimite:"Permanente", cumplimiento:"SI", avance:100, evidenciaRequerida:"Inspección periódica.", linkEvidencia:"", responsable:"Jefe Mantenimiento / Ing. SSO", observaciones:"Nivel de Riesgo 1." },
+      { id:"R-02", informe:"HO.ZS.416.2026", agente:"Ruido Ocupacional (PREXOR)", jerarquia:"Ingeniería", area:"Plantas / Equipos", medida:"Ejecutar programa de control técnico de ruido según matriz MIRHO.", fechaLimite:"2026-11-29", cumplimiento:"NO", avance:0, evidenciaRequerida:"Plan técnico y órdenes de trabajo.", linkEvidencia:"", responsable:"Jefe Mantenimiento / Planificación", observaciones:"Revisar prioridad crítica." },
+      { id:"T-01", informe:"ITI-63654", agente:"Trastornos Musculoesqueléticos (TMERT)", jerarquia:"Capacitación", area:"12 puestos evaluados", medida:"Capacitación en Protocolo PVOTME / TMERT para trabajadores expuestos.", fechaLimite:"2027-01-19", cumplimiento:"NO", avance:0, evidenciaRequerida:"Registro de asistencia firmado.", linkEvidencia:"", responsable:"Ing. SSO / Supervisores", observaciones:"4 puestos críticos." }
+    ];
+
+    let allItems = [];
+    let currentUser = null;
+    let chartInformes = null;
+    let chartEstados = null;
+
+    document.getElementById("printDate").textContent = new Date().toLocaleDateString("es-CL");
+
+    function isOverdue(item) {
+      if (item.cumplimiento === "SI" || !item.fechaLimite || item.fechaLimite === "Permanente") return false;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const due = new Date(item.fechaLimite + "T00:00:00");
+      return !isNaN(due) && due < today;
+    }
+
+    // Escuchar estado de autenticación
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      const badge = document.getElementById("roleBadge");
+      const btnLogin = document.getElementById("btnLoginModal");
+      const btnLogout = document.getElementById("btnLogout");
+      const btnSeed = document.getElementById("btnSeedData");
+
+      if (user) {
+        badge.textContent = `Admin: ${user.email}`;
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-600 text-white font-medium";
+        btnLogin.classList.add("hidden");
+        btnLogout.classList.remove("hidden");
+        btnSeed.classList.remove("hidden");
+      } else {
+        badge.textContent = "Perfil: Solo Visualización";
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-slate-700 text-slate-100 font-medium";
+        btnLogin.classList.remove("hidden");
+        btnLogout.classList.add("hidden");
+        btnSeed.classList.add("hidden");
+      }
+      renderTable();
+    });
+
+    // Escuchar datos en tiempo real desde Firestore
+    db.collection(COLLECTION).orderBy("id").onSnapshot(snap => {
+      if (snap.empty) {
+        allItems = [...INITIAL_DATA];
+        document.getElementById("connStatus").textContent = "Conectado a Firestore (colección vacía — usando vista previa local hasta que un Admin cargue datos).";
+      } else {
+        allItems = snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+        document.getElementById("connStatus").textContent = `Sincronizado en tiempo real con Firestore (${allItems.length} medidas).`;
+      }
+      updateDashboard();
+      renderTable();
+    }, err => {
+      allItems = [...INITIAL_DATA];
+      document.getElementById("connStatus").textContent = "Error al leer Firestore: " + err.message;
+      updateDashboard();
+      renderTable();
+    });
+
+    function getFilteredItems() {
+      const q = document.getElementById("filterSearch").value.toLowerCase().trim();
+      const inf = document.getElementById("filterInforme").value;
+      const est = document.getElementById("filterEstado").value;
+      const jer = document.getElementById("filterJerarquia").value;
+
+      return allItems.filter(it => {
+        if (inf !== "ALL" && it.informe !== inf) return false;
+        if (jer !== "ALL" && it.jerarquia !== jer) return false;
+        if (est === "SI" && it.cumplimiento !== "SI") return false;
+        if (est === "NO" && it.cumplimiento !== "NO") return false;
+        if (est === "VENCIDA" && !isOverdue(it)) return false;
+        if (q) {
+          const blob = `${it.id} ${it.informe} ${it.agente} ${it.medida} ${it.area} ${it.responsable}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateDashboard() {
+      const total = allItems.length;
+      const si = allItems.filter(i => i.cumplimiento === "SI").length;
+      const no = total - si;
+      const vencidas = allItems.filter(isOverdue).length;
+      const avg = total ? Math.round(allItems.reduce((s, i) => s + (Number(i.avance) || 0), 0) / total) : 0;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiSi").textContent = si;
+      document.getElementById("kpiSiPct").textContent = total ? `${((si/total)*100).toFixed(1)}%` : "0%";
+      document.getElementById("kpiNo").textContent = no;
+      document.getElementById("kpiNoPct").textContent = total ? `${((no/total)*100).toFixed(1)}%` : "0%";
+      document.getElementById("kpiVencidas").textContent = vencidas;
+      document.getElementById("kpiAvance").textContent = `${avg}%`;
+      document.getElementById("kpiAvanceBar").style.width = `${avg}%`;
+
+      // Gráfico por Informe
+      const informes = ["HO.ZS.417.2026", "HO.ZS.439.2026", "HO.ZS.416.2026", "ITI-63654"];
+      const siCounts = informes.map(inf => allItems.filter(i => i.informe === inf && i.cumplimiento === "SI").length);
+      const noCounts = informes.map(inf => allItems.filter(i => i.informe === inf && i.cumplimiento === "NO").length);
+
+      if (chartInformes) chartInformes.destroy();
+      chartInformes = new Chart(document.getElementById("chartInformes"), {
+        type: "bar",
+        data: {
+          labels: ["Manganeso", "Sílice", "Ruido (PREXOR)", "TMERT"],
+          datasets: [
+            { label: "Cumplidas (SI)", data: siCounts, backgroundColor: "#10b981", borderRadius: 4 },
+            { label: "Pendientes (NO)", data: noCounts, backgroundColor: "#f43f5e", borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+      });
+
+      // Gráfico Donut Estado
+      const enPlazo = no - vencidas;
+      if (chartEstados) chartEstados.destroy();
+      chartEstados = new Chart(document.getElementById("chartEstados"), {
+        type: "doughnut",
+        data: {
+          labels: ["Cumplidas (SI)", "En Plazo (NO)", "Vencidas"],
+          datasets: [{ data: [si, Math.max(0, enPlazo), vencidas], backgroundColor: ["#10b981", "#f59e0b", "#ef4444"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredItems();
+      const tbody = document.getElementById("tableBody");
+      const empty = document.getElementById("emptyState");
+      tbody.innerHTML = "";
+
+      if (rows.length === 0) {
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      rows.forEach(it => {
+        const overdue = isOverdue(it);
+        const badgeEstado = it.cumplimiento === "SI"
+          ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">SI</span>`
+          : overdue
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">VENCIDA</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">NO</span>`;
+
+        const evCell = it.linkEvidencia
+          ? `<a href="${it.linkEvidencia}" target="_blank" rel="noopener" class="text-blue-600 hover:underline text-xs font-medium">Ver link</a>`
+          : `<span class="text-slate-400 text-xs">—</span>`;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition";
+        tr.innerHTML = `
+          <td class="px-3 py-3 font-bold text-slate-800 whitespace-nowrap">${it.id}</td>
+          <td class="px-3 py-3 whitespace-nowrap">
+            <div class="font-medium text-xs text-slate-800">${it.informe}</div>
+            <div class="text-[11px] text-slate-500">${it.jerarquia}</div>
+          </td>
+          <td class="px-3 py-3 text-xs text-slate-700 max-w-xs">${it.medida}</td>
+          <td class="px-3 py-3 text-xs text-slate-600">${it.responsable || ""}</td>
+          <td class="px-3 py-3 text-xs whitespace-nowrap ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}">${it.fechaLimite || ""}</td>
+          <td class="px-3 py-3 text-center whitespace-nowrap">
+            <div class="text-xs font-semibold text-slate-700">${it.avance || 0}%</div>
+            <div class="w-16 bg-slate-200 h-1.5 rounded-full mx-auto mt-1 overflow-hidden">
+              <div class="h-1.5 rounded-full ${it.avance == 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${it.avance || 0}%"></div>
+            </div>
+          </td>
+          <td class="px-3 py-3 text-center">${badgeEstado}</td>
+          <td class="px-3 py-3 text-center">${evCell}</td>
+          <td class="px-3 py-3 text-center no-print">
+            <button onclick="openDetail('${it.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-50 text-blue-700 font-medium border border-slate-200">
+              ${currentUser ? "Editar" : "Ver"}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Eventos filtros
+    ["filterSearch", "filterInforme", "filterEstado", "filterJerarquia"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderTable);
+      document.getElementById(id).addEventListener("change", renderTable);
+    });
+
+    // Login / Logout
+    document.getElementById("btnLoginModal").onclick = () => {
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("loginModal").classList.remove("hidden");
+    };
+    window.closeLogin = () => document.getElementById("loginModal").classList.add("hidden");
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        closeLogin();
+      } catch (err) {
+        const el = document.getElementById("loginError");
+        el.textContent = "Credenciales inválidas o error de conexión.";
+        el.classList.remove("hidden");
+      }
+    };
+
+    document.getElementById("btnLogout").onclick = () => auth.signOut();
+
+    // Detalle y Edición
+    window.openDetail = (id) => {
+      const it = allItems.find(x => x.id === id);
+      if (!it) return;
+      document.getElementById("editId").value = it.id;
+      document.getElementById("modalTitle").textContent = `Medida ${it.id}`;
+      document.getElementById("modalSubtitle").textContent = `${it.informe} • ${it.agente}`;
+      document.getElementById("modalMedida").textContent = it.medida;
+      document.getElementById("modalArea").textContent = it.area || "-";
+      document.getElementById("modalFecha").textContent = it.fechaLimite || "-";
+      document.getElementById("modalEvReq").textContent = it.evidenciaRequerida || "-";
+
+      document.getElementById("editCumpl").value = it.cumplimiento || "NO";
+      document.getElementById("editAvance").value = it.avance || 0;
+      document.getElementById("editAvanceLabel").textContent = `${it.avance || 0}%`;
+      document.getElementById("editLink").value = it.linkEvidencia || "";
+      document.getElementById("editObs").value = it.observaciones || "";
+
+      const openBtn = document.getElementById("openLinkBtn");
+      if (it.linkEvidencia) {
+        openBtn.href = it.linkEvidencia;
+        openBtn.classList.remove("hidden");
+      } else {
+        openBtn.classList.add("hidden");
+      }
+
+      const canEdit = Boolean(currentUser);
+      ["editCumpl", "editAvance", "editLink", "editObs"].forEach(fid => {
+        document.getElementById(fid).disabled = !canEdit;
+      });
+      document.getElementById("adminSaveBar").classList.toggle("hidden", !canEdit);
+      document.getElementById("readOnlyNote").classList.toggle("hidden", canEdit);
+
+      document.getElementById("detailModal").classList.remove("hidden");
+    };
+    window.closeDetail = () => document.getElementById("detailModal").classList.add("hidden");
+
+    document.getElementById("editAvance").addEventListener("input", e => {
+      document.getElementById("editAvanceLabel").textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById("editForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const id = document.getElementById("editId").value;
+      const payload = {
+        cumplimiento: document.getElementById("editCumpl").value,
+        avance: Number(document.getElementById("editAvance").value),
+        linkEvidencia: document.getElementById("editLink").value.trim(),
+        observaciones: document.getElementById("editObs").value.trim(),
+        actualizadoPor: currentUser.email,
+        actualizadoEn: new Date().toISOString()
+      };
+      await db.collection(COLLECTION).doc(id).set(payload, { merge: true });
+      closeDetail();
+    };
+
+    // Cargar datos iniciales en Firestore (solo admin)
+    document.getElementById("btnSeedData").onclick = async () => {
+      if (!currentUser) return;
+      if (!confirm("¿Cargar/actualizar las medidas base en Firestore?")) return;
+      const batch = db.batch();
+      INITIAL_DATA.forEach(item => {
+        const ref = db.collection(COLLECTION).doc(item.id);
+        batch.set(ref, item, { merge: true });
+      });
+      await batch.commit();
+      alert("Datos iniciales cargados correctamente en Firestore.");
+    };
+
+    // Exportar CSV compatible con Excel (UTF-8 con BOM)
+    document.getElementById("btnExportCSV").onclick = () => {
+      const rows = getFilteredItems();
+      const headers = ["ID","Informe","Agente","Jerarquía","Área","Medida","Fecha Límite","Cumplimiento","% Avance","Responsable","Link Evidencia","Observaciones"];
+      const csv = [
+        headers.join(";"),
+        ...rows.map(r => [
+          r.id, r.informe, r.agente, r.jerarquia, r.area, r.medida, r.fechaLimite,
+          r.cumplimiento, r.avance + "%", r.responsable, r.linkEvidencia, r.observaciones
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"))
+      ].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Seguimiento_IST_CSH_2026.csv";
+      a.click();
+    };
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
