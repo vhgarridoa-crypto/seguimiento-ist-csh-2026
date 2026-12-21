@@ -9,7 +9,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
@@ -34,6 +34,15 @@
     window.deleteMedidaDB = async (id) => {
       await deleteDoc(doc(db, COLLECTION_NAME, id));
     };
+    window.clearAndSeed35DB = async () => {
+      const snap = await getDocs(window.medidasRef);
+      for (const d of snap.docs) {
+        await deleteDoc(doc(db, COLLECTION_NAME, d.id));
+      }
+      for (const m of window.INITIAL_35_MEDIDAS) {
+        await setDoc(doc(db, COLLECTION_NAME, m.id), m);
+      }
+    };
 
     signInAnonymously(auth).catch(err => console.warn("Auth anónimo:", err.message));
 
@@ -47,7 +56,8 @@
             window.medidas = data.sort((a, b) => a.id.localeCompare(b.id));
             window.renderAll();
           } else {
-            window.seedInitialData();
+            window.medidas = [...window.INITIAL_35_MEDIDAS];
+            window.renderAll();
           }
         }, (err) => {
           console.warn("Firestore offline/reglas:", err.message);
@@ -70,15 +80,18 @@
 
   <!-- Barra superior -->
   <header class="bg-cap text-white shadow-md no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-lg font-bold tracking-wide">Compañía Siderúrgica Huachipato S.A.</h1>
         <p class="text-xs text-sky-200">Plataforma de Gestión y Seguimiento SSO — Prescripciones Técnicas IST 2026</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <span id="dbStatus" class="px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-200 border border-amber-400/30">
-          Modo Local / Conectando…
+          Conectando…
         </span>
+        <button id="btnSeed35" onclick="migrar35Medidas()" class="bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded text-xs font-semibold">
+          Cargar 35 Medidas (Excel)
+        </button>
         <a href="https://drive.google.com/drive/project/1yA5fNLt-_Gq0_IGOSPAsIG6_WUfODHQ?usp=sharing" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs font-semibold">
           📁 Carpeta Evidencias (Drive)
         </a>
@@ -100,7 +113,7 @@
   <nav class="bg-white border-b border-slate-200 no-print">
     <div class="max-w-7xl mx-auto px-4 flex gap-6 text-sm font-medium">
       <button onclick="showTab('dashboard')" id="tab-dashboard" class="py-3 border-b-2 border-sky-600 text-sky-700">Dashboard Ejecutivo</button>
-      <button onclick="showTab('matriz')" id="tab-matriz" class="py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900">Matriz de Medidas</button>
+      <button onclick="showTab('matriz')" id="tab-matriz" class="py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900">Matriz de Medidas (35)</button>
       <button onclick="showTab('instructivo')" id="tab-instructivo" class="py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900">Instructivo de Uso</button>
     </div>
   </nav>
@@ -151,316 +164,6 @@
           <input id="searchInput" type="text" placeholder="Buscar medida, ID o responsable…" oninput="renderTable()" class="border border-slate-300 rounded px-3 py-1.5 text-sm w-64" />
           <select id="filterInforme" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
             <option value="">Todos los informes</option>
-            <option value="HO.ZS.417.2026">HO.ZS.417.2026</option>
-            <option value="HO.ZS.439.2026">HO.ZS.439.2026</option>
-            <option value="HO.ZS.416.2026">HO.ZS.416.2026</option>
-            <option value="ITI-63654">ITI-63654</option>
-          </select>
-          <select id="filterEstado" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
-            <option value="">Todos los estados</option>
-            <option value="SI">Cumplidas (SI)</option>
-            <option value="NO">Pendientes (NO)</option>
-          </select>
-        </div>
-        <button id="btnNueva" onclick="openModal()" class="bg-cap hover:bg-cap-light text-white px-4 py-1.5 rounded text-sm font-semibold">
-          + Nueva Medida
-        </button>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-        <table class="min-w-full text-xs text-left">
-          <thead class="bg-cap text-white uppercase">
-            <tr>
-              <th class="px-3 py-2.5">ID</th>
-              <th class="px-3 py-2.5">Informe</th>
-              <th class="px-3 py-2.5">Agente / Protocolo</th>
-              <th class="px-3 py-2.5">Medida de Control</th>
-              <th class="px-3 py-2.5">Responsable</th>
-              <th class="px-3 py-2.5 text-center">Cumple</th>
-              <th class="px-3 py-2.5 text-center">% Avance</th>
-              <th class="px-3 py-2.5 text-center">Evidencia</th>
-              <th class="px-3 py-2.5 text-center no-print">Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tablaBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Pestaña: Instructivo -->
-    <section id="view-instructivo" class="hidden">
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4 text-sm">
-        <h2 class="text-base font-bold text-slate-800">Guía Rápida de Uso — Seguimiento IST 2026</h2>
-        <ul class="list-disc pl-5 space-y-2 text-slate-700">
-          <li><strong>Evidencias en Google Drive:</strong> Usa el botón verde <em>Carpeta Evidencias (Drive)</em> en la barra superior para subir PDFs o fotos. Luego pega el enlace directo de cada archivo al editar la medida.</li>
-          <li><strong>Cumplimiento (SI / NO):</strong> Cambia el estado desde el formulario de edición. Las celdas marcadas como <span class="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">SI</span> se muestran en verde y las <span class="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded font-bold">NO</span> en rojo.</li>
-          <li><strong>Perfil de Usuario:</strong> Alterna entre <em>Administrador</em> (crear, editar, eliminar) y <em>Solo Lectura</em>.</li>
-          <li><strong>Base de Datos:</strong> Conectada a Firebase <code>ist-csh-2026</code>. Todos los cambios se guardan permanentemente.</li>
-        </ul>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Modal Crear/Editar -->
-  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
-      <h3 id="modalTitle" class="text-base font-bold text-slate-800">Nueva Medida de Control</h3>
-      <div class="grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <label class="text-xs font-semibold text-slate-600">ID</label>
-          <input id="fId" type="text" class="w-full border rounded px-2 py-1.5 mt-0.5" placeholder="MED-01" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600">N° Informe</label>
-          <select id="fInforme" class="w-full border rounded px-2 py-1.5 mt-0.5">
-            <option value="HO.ZS.417.2026">HO.ZS.417.2026</option>
-            <option value="HO.ZS.439.2026">HO.ZS.439.2026</option>
-            <option value="HO.ZS.416.2026">HO.ZS.416.2026</option>
-            <option value="ITI-63654">ITI-63654</option>
-          </select>
-        </div>
-        <div class="col-span-2">
-          <label class="text-xs font-semibold text-slate-600">Agente / Protocolo</label>
-          <input id="fAgente" type="text" class="w-full border rounded px-2 py-1.5 mt-0.5" placeholder="Ej: Ruido (PREXOR)" />
-        </div>
-        <div class="col-span-2">
-          <label class="text-xs font-semibold text-slate-600">Medida de Control</label>
-          <textarea id="fMedida" rows="3" class="w-full border rounded px-2 py-1.5 mt-0.5"></textarea>
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600">Responsable</label>
-          <input id="fResp" type="text" class="w-full border rounded px-2 py-1.5 mt-0.5" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600">Cumplimiento</label>
-          <select id="fCumple" class="w-full border rounded px-2 py-1.5 mt-0.5">
-            <option value="NO">NO</option>
-            <option value="SI">SI</option>
-          </select>
-        </div>
-        <div class="col-span-2">
-          <label class="text-xs font-semibold text-slate-600">% Avance (<span id="fAvanceVal">0</span>%)</label>
-          <input id="fAvance" type="range" min="0" max="100" value="0" oninput="document.getElementById('fAvanceVal').innerText=this.value" class="w-full" />
-        </div>
-        <div class="col-span-2">
-          <label class="text-xs font-semibold text-slate-600">Link de Evidencia (Google Drive)</label>
-          <input id="fEvidencia" type="text" class="w-full border rounded px-2 py-1.5 mt-0.5" placeholder="Pega aquí el enlace de Google Drive..." />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal()" class="px-4 py-1.5 rounded border text-sm">Cancelar</button>
-        <button onclick="saveForm()" class="px-4 py-1.5 rounded bg-cap text-white text-sm font-semibold">Guardar</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const DRIVE_FOLDER_URL = "https://drive.google.com/drive/project/1yA5fNLt-_Gq0_IGOSPAsIG6_WUfODHQ?usp=sharing";
-
-    window.medidas = [
-      { id: "MED-01", informe: "HO.ZS.417.2026", agente: "Metales en Aire (Manganeso)", medida: "Capacitación sobre riesgos de exposición a metales y uso correcto de EPR.", responsable: "SSO Huachipato", cumple: "SI", avance: 100, evidencia: DRIVE_FOLDER_URL },
-      { id: "MED-02", informe: "HO.ZS.417.2026", agente: "Metales en Aire (Manganeso)", medida: "Mantener programa de inspección y reposición de filtros P100.", responsable: "Mantenimiento", cumple: "SI", avance: 100, evidencia: DRIVE_FOLDER_URL },
-      { id: "MED-03", informe: "HO.ZS.417.2026", agente: "Metales en Aire (Manganeso)", medida: "Evaluar sistema de extracción localizada en área de soldadura.", responsable: "Ingeniería", cumple: "NO", avance: 40, evidencia: "" },
-      { id: "MED-04", informe: "HO.ZS.416.2026", agente: "Ruido (PREXOR)", medida: "Difusión de resultados de dosimetría cuantitativa a trabajadores expuestos.", responsable: "SSO Huachipato", cumple: "SI", avance: 100, evidencia: DRIVE_FOLDER_URL },
-      { id: "MED-05", informe: "HO.ZS.416.2026", agente: "Ruido (PREXOR)", medida: "Verificar uso obligatorio y mantención de protectores auditivos.", responsable: "Supervisión Área", cumple: "NO", avance: 50, evidencia: "" },
-      { id: "MED-06", informe: "HO.ZS.439.2026", agente: "Higiene Ocupacional", medida: "Actualizar matriz de agentes y puestos expuestos.", responsable: "SSO Huachipato", cumple: "NO", avance: 30, evidencia: "" },
-      { id: "MED-07", informe: "ITI-63654", agente: "Ergonomía (VOTME)", medida: "Implementar pausas activas y rotación de tareas en puestos críticos.", responsable: "Jefatura Operaciones", cumple: "NO", avance: 25, evidencia: "" }
-    ];
-
-    let chartEstado = null;
-    let chartInformes = null;
-
-    window.seedInitialData = async () => {
-      if (window.firebaseReady && window.saveMedidaDB) {
-        for (const m of window.medidas) {
-          try { await window.saveMedidaDB(m); } catch (e) {}
-        }
-      }
-      window.renderAll();
-    };
-
-    function isAdmin() {
-      return document.getElementById('roleSelect').value === 'admin';
-    }
-
-    document.getElementById('roleSelect').addEventListener('change', () => {
-      document.getElementById('btnNueva').classList.toggle('hidden', !isAdmin());
-      renderTable();
-    });
-
-    function showTab(tab) {
-      ['dashboard', 'matriz', 'instructivo'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tab-' + t);
-        if (t === tab) {
-          btn.classList.add('border-sky-600', 'text-sky-700');
-          btn.classList.remove('border-transparent', 'text-slate-600');
-        } else {
-          btn.classList.remove('border-sky-600', 'text-sky-700');
-          btn.classList.add('border-transparent', 'text-slate-600');
-        }
-      });
-    }
-
-    window.renderAll = () => {
-      if (window.firebaseReady) {
-        const badge = document.getElementById('dbStatus');
-        badge.innerText = "Firebase Conectado (ist-csh-2026)";
-        badge.className = "px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/30";
-      }
-      renderKPIs();
-      renderCharts();
-      renderTable();
-    };
-
-    function renderKPIs() {
-      const total = window.medidas.length;
-      const si = window.medidas.filter(m => m.cumple === 'SI').length;
-      const no = total - si;
-      const pct = total ? Math.round((si / total) * 100) : 0;
-      document.getElementById('kpiTotal').innerText = total;
-      document.getElementById('kpiSi').innerText = si;
-      document.getElementById('kpiNo').innerText = no;
-      document.getElementById('kpiPct').innerText = pct + "%";
-    }
-
-    function renderCharts() {
-      const si = window.medidas.filter(m => m.cumple === 'SI').length;
-      const no = window.medidas.length - si;
-
-      if (chartEstado) chartEstado.destroy();
-      chartEstado = new Chart(document.getElementById('chartEstado'), {
-        type: 'doughnut',
-        data: {
-          labels: ['Cumplidas (SI)', 'Pendientes (NO)'],
-          datasets: [{ data: [si, no], backgroundColor: ['#10b981', '#ef4444'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-
-      const informes = ['HO.ZS.417.2026', 'HO.ZS.416.2026', 'HO.ZS.439.2026', 'ITI-63654'];
-      const siData = informes.map(inf => window.medidas.filter(m => m.informe === inf && m.cumple === 'SI').length);
-      const noData = informes.map(inf => window.medidas.filter(m => m.informe === inf && m.cumple === 'NO').length);
-
-      if (chartInformes) chartInformes.destroy();
-      chartInformes = new Chart(document.getElementById('chartInformes'), {
-        type: 'bar',
-        data: {
-          labels: informes,
-          datasets: [
-            { label: 'SI', data: siData, backgroundColor: '#10b981' },
-            { label: 'NO', data: noData, backgroundColor: '#ef4444' }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
-      });
-    }
-
-    function renderTable() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const inf = document.getElementById('filterInforme').value;
-      const est = document.getElementById('filterEstado').value;
-      const admin = isAdmin();
-
-      const filtered = window.medidas.filter(m => {
-        const matchQ = !q || m.id.toLowerCase().includes(q) || m.medida.toLowerCase().includes(q) || (m.responsable || '').toLowerCase().includes(q);
-        const matchInf = !inf || m.informe === inf;
-        const matchEst = !est || m.cumple === est;
-        return matchQ && matchInf && matchEst;
-      });
-
-      const tbody = document.getElementById('tablaBody');
-      tbody.innerHTML = filtered.map(m => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-3 py-2 font-bold text-slate-700">${m.id}</td>
-          <td class="px-3 py-2">${m.informe}</td>
-          <td class="px-3 py-2">${m.agente}</td>
-          <td class="px-3 py-2 max-w-xs">${m.medida}</td>
-          <td class="px-3 py-2">${m.responsable || '-'}</td>
-          <td class="px-3 py-2 text-center">
-            <span class="px-2 py-0.5 rounded font-bold ${m.cumple === 'SI' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${m.cumple}</span>
-          </td>
-          <td class="px-3 py-2 text-center">${m.avance}%</td>
-          <td class="px-3 py-2 text-center">
-            ${m.evidencia ? `<a href="${m.evidencia}" target="_blank" class="text-sky-600 hover:underline font-semibold">Ver</a>` : `<a href="${DRIVE_FOLDER_URL}" target="_blank" class="text-slate-400 hover:underline">Subir</a>`}
-          </td>
-          <td class="px-3 py-2 text-center space-x-1 no-print">
-            ${admin ? `<button onclick="editMedida('${m.id}')" class="text-sky-600 hover:underline font-semibold">Editar</button>
-            <button onclick="deleteMedida('${m.id}')" class="text-rose-600 hover:underline font-semibold">Eliminar</button>` : '<span class="text-slate-400">Solo lectura</span>'}
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function openModal(data = null) {
-      document.getElementById('modalTitle').innerText = data ? 'Editar Medida' : 'Nueva Medida de Control';
-      document.getElementById('fId').value = data ? data.id : 'MED-' + String(window.medidas.length + 1).padStart(2, '0');
-      document.getElementById('fInforme').value = data ? data.informe : 'HO.ZS.417.2026';
-      document.getElementById('fAgente').value = data ? data.agente : '';
-      document.getElementById('fMedida').value = data ? data.medida : '';
-      document.getElementById('fResp').value = data ? data.responsable : '';
-      document.getElementById('fCumple').value = data ? data.cumple : 'NO';
-      document.getElementById('fAvance').value = data ? data.avance : 0;
-      document.getElementById('fAvanceVal').innerText = data ? data.avance : 0;
-      document.getElementById('fEvidencia').value = data ? (data.evidencia || DRIVE_FOLDER_URL) : DRIVE_FOLDER_URL;
-      document.getElementById('modal').classList.remove('hidden');
-      document.getElementById('modal').classList.add('flex');
-    }
-
-    function closeModal() {
-      document.getElementById('modal').classList.add('hidden');
-      document.getElementById('modal').classList.remove('flex');
-    }
-
-    function editMedida(id) {
-      const m = window.medidas.find(x => x.id === id);
-      if (m) openModal(m);
-    }
-
-    async function saveForm() {
-      const obj = {
-        id: document.getElementById('fId').value.trim(),
-        informe: document.getElementById('fInforme').value,
-        agente: document.getElementById('fAgente').value.trim(),
-        medida: document.getElementById('fMedida').value.trim(),
-        responsable: document.getElementById('fResp').value.trim(),
-        cumple: document.getElementById('fCumple').value,
-        avance: parseInt(document.getElementById('fAvance').value, 10) || 0,
-        evidencia: document.getElementById('fEvidencia').value.trim()
-      };
-      if (!obj.id || !obj.medida) return alert("ID y Medida son obligatorios.");
-      const idx = window.medidas.findIndex(x => x.id === obj.id);
-      if (idx >= 0) window.medidas[idx] = obj;
-      else window.medidas.push(obj);
-      if (window.firebaseReady && window.saveMedidaDB) {
-        try { await window.saveMedidaDB(obj); } catch (e) { console.warn(e); }
-      }
-      closeModal();
-      window.renderAll();
-    }
-
-    async function deleteMedida(id) {
-      if (!confirm("¿Eliminar la medida " + id + "?")) return;
-      window.medidas = window.medidas.filter(x => x.id !== id);
-      if (window.firebaseReady && window.deleteMedidaDB) {
-        try { await window.deleteMedidaDB(id); } catch (e) { console.warn(e); }
-      }
-      window.renderAll();
-    }
-
-    function exportCSV() {
-      const headers = ['ID', 'Informe', 'Agente', 'Medida', 'Responsable', 'Cumple', 'Avance', 'Evidencia'];
-      const rows = window.medidas.map(m => [m.id, m.informe, m.agente, `"${m.medida.replace(/"/g, '""')}"`, m.responsable, m.cumple, m.avance, m.evidencia || '']);
-      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'seguimiento_sso_huachipato_2026.csv';
-      a.click();
-    }
-
-    window.renderAll();
-  </script>
-</body>
-</html>
+            <option value="HO.ZS.417.2026">HO.ZS.417.2026 (Metales)</option>
+            <option value="HO.ZS.439.2026">HO.ZS.439.2026 (Sílice)</option>
+            <option value="HO.ZS.416.202
