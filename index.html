@@ -62,7 +62,7 @@
 
     <!-- Pestaña: Dashboard -->
     <section id="view-dashboard" class="space-y-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
           <p class="text-xs text-slate-500 uppercase font-semibold">Total Medidas</p>
           <p id="kpiTotal" class="text-3xl font-bold text-slate-800 mt-1">0</p>
@@ -76,8 +76,12 @@
           <p id="kpiNo" class="text-3xl font-bold text-rose-600 mt-1">0</p>
         </div>
         <div class="bg-white p-4 rounded-xl shadow-sm border border-sky-200">
-          <p class="text-xs text-sky-700 uppercase font-semibold">% Cumplimiento Global</p>
+          <p class="text-xs text-sky-700 uppercase font-semibold">% Cumplimiento</p>
           <p id="kpiPct" class="text-3xl font-bold text-sky-600 mt-1">0%</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-indigo-200">
+          <p class="text-xs text-indigo-700 uppercase font-semibold">% Avance Prom.</p>
+          <p id="kpiAvance" class="text-3xl font-bold text-indigo-600 mt-1">0%</p>
         </div>
       </div>
 
@@ -101,13 +105,20 @@
     <section id="view-matriz" class="hidden space-y-4">
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center justify-between no-print">
         <div class="flex flex-wrap gap-2 items-center">
-          <input id="searchInput" type="text" placeholder="Buscar medida, ID o responsable…" oninput="renderTable()" class="border border-slate-300 rounded px-3 py-1.5 text-sm w-64" />
+          <input id="searchInput" type="text" placeholder="Buscar medida, ID, agente o responsable…" oninput="renderTable()" class="border border-slate-300 rounded px-3 py-1.5 text-sm w-64" />
           <select id="filterInforme" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
             <option value="">Todos los informes</option>
             <option value="HO.ZS.417.2026">HO.ZS.417.2026 (Metales)</option>
             <option value="HO.ZS.439.2026">HO.ZS.439.2026 (Sílice)</option>
             <option value="HO.ZS.416.2026">HO.ZS.416.2026 (Ruido)</option>
             <option value="ITI-6365">ITI-6365 (Técnico)</option>
+          </select>
+          <select id="filterAgente" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
+            <option value="">Todos los agentes</option>
+            <option value="Metales">Metales</option>
+            <option value="Sílice">Sílice</option>
+            <option value="Ruido">Ruido</option>
+            <option value="Técnico / IST">Técnico / IST</option>
           </select>
           <select id="filterEstado" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
             <option value="">Todos los estados</option>
@@ -122,13 +133,15 @@
         <table class="w-full text-sm text-left">
           <thead class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
             <tr>
-              <th class="px-4 py-3">ID</th>
-              <th class="px-4 py-3">Informe</th>
-              <th class="px-4 py-3">Descripción de la Medida</th>
-              <th class="px-4 py-3">Responsable</th>
-              <th class="px-4 py-3">Plazo</th>
-              <th class="px-4 py-3 text-center">Estado</th>
-              <th class="px-4 py-3">Evidencia (Link / Drive)</th>
+              <th class="px-3 py-3">ID</th>
+              <th class="px-3 py-3">Informe</th>
+              <th class="px-3 py-3">Agente</th>
+              <th class="px-3 py-3 min-w-[220px]">Medida de Control</th>
+              <th class="px-3 py-3">Responsable</th>
+              <th class="px-3 py-3">Plazo</th>
+              <th class="px-3 py-3 text-center">Estado</th>
+              <th class="px-3 py-3 min-w-[115px] text-center">% Avance</th>
+              <th class="px-3 py-3 text-center">Evidencias (máx. 10)</th>
             </tr>
           </thead>
           <tbody id="medidasTableBody" class="divide-y divide-slate-200"></tbody>
@@ -142,59 +155,116 @@
         <h2 class="text-lg font-bold text-slate-800">Instructivo de Uso — Seguimiento SSO Huachipato</h2>
         <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
           <li><strong>Cargar las 35 Medidas:</strong> Presiona el botón naranja <em>"Cargar 35 Medidas (Excel)"</em> si la base de datos en Firebase está vacía o deseas restablecer la matriz base.</li>
-          <li><strong>Actualizar Estado:</strong> En la pestaña <em>Matriz de Medidas (35)</em>, con el perfil <em>Administrador</em> activo, cambia entre <strong>SI</strong> (Cumplida) y <strong>NO</strong> (Pendiente). Los cambios se guardan automáticamente en Firebase.</li>
-          <li><strong>Asociar Evidencia:</strong> Sube tus respaldos PDF/fotos a la carpeta de Google Drive y pega el enlace en el campo de evidencia de cada medida.</li>
-          <li><strong>Reportes:</strong> Usa <em>Exportar CSV</em> para abrir los datos en Excel o <em>Imprimir / PDF</em> para generar un informe ejecutivo del Dashboard.</li>
+          <li><strong>Editar Medida de Control, Agente y % de Avance:</strong> Con el perfil <em>Administrador</em> activo, puedes editar directamente el texto de la <em>Medida de Control</em>, ajustar el <em>% de Avance (0–100%)</em> y cambiar el estado entre <strong>SI</strong> y <strong>NO</strong>. Todo se guarda en Firebase.</li>
+          <li><strong>Cargar hasta 10 Evidencias por Medida:</strong> Haz clic en el botón <em>"Evidencias (X/10)"</em> en la fila correspondiente para pegar hasta 10 enlaces de Google Drive, OneDrive u otros respaldos con su nombre opcional.</li>
+          <li><strong>Reportes:</strong> Usa <em>Exportar CSV</em> para abrir los datos completos (incluyendo las 10 columnas de evidencia) en Excel o <em>Imprimir / PDF</em> para generar un informe ejecutivo.</li>
         </ol>
       </div>
     </section>
 
   </main>
 
+  <!-- Modal de Evidencias (hasta 10 por medida) -->
+  <div id="evidenciasModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Evidencias — <span id="modalMedidaId"></span></h3>
+          <p class="text-xs text-slate-500">Asocia hasta 10 enlaces de respaldo (Google Drive, PDF, fotos)</p>
+        </div>
+        <button onclick="closeEvidenciasModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+      <div id="modalEvidenciasList" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-between items-center">
+        <span id="modalEvidenciasCount" class="text-xs font-semibold text-slate-600">0 / 10 evidencias</span>
+        <div class="flex gap-2">
+          <button id="btnAddEvidenciaRow" onclick="addEvidenciaSlot()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded text-xs font-semibold">
+            + Agregar Evidencia
+          </button>
+          <button id="btnSaveEvidencias" onclick="saveEvidenciasModal()" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-1.5 rounded text-xs font-semibold">
+            Guardar Cambios
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Lógica principal y carga de datos -->
   <script>
+    window.MAX_EVIDENCIAS = 10;
+
     window.INITIAL_35_MEDIDAS = [
       ...Array.from({ length: 10 }, (_, i) => ({
         id: `M-${String(i + 1).padStart(2, '0')}`,
         informe: 'HO.ZS.417.2026',
+        agente: 'Metales',
         descripcion: `Medida de control exposición a metales N°${i + 1}`,
         responsable: 'SSO / Operaciones',
         plazo: '2026-12-30',
         estado: 'NO',
-        evidencia: ''
+        avance: 0,
+        evidencias: []
       })),
       ...Array.from({ length: 10 }, (_, i) => ({
         id: `S-${String(i + 1).padStart(2, '0')}`,
         informe: 'HO.ZS.439.2026',
+        agente: 'Sílice',
         descripcion: `Medida de control exposición a sílice N°${i + 1}`,
         responsable: 'SSO / Operaciones',
         plazo: '2026-12-30',
         estado: 'NO',
-        evidencia: ''
+        avance: 0,
+        evidencias: []
       })),
       ...Array.from({ length: 10 }, (_, i) => ({
         id: `R-${String(i + 1).padStart(2, '0')}`,
         informe: 'HO.ZS.416.2026',
+        agente: 'Ruido',
         descripcion: `Medida de control ruido ocupacional PREXOR N°${i + 1}`,
         responsable: 'SSO / Operaciones',
         plazo: '2026-12-30',
         estado: 'NO',
-        evidencia: ''
+        avance: 0,
+        evidencias: []
       })),
       ...Array.from({ length: 5 }, (_, i) => ({
         id: `T-${String(i + 1).padStart(2, '0')}`,
         informe: 'ITI-6365',
+        agente: 'Técnico / IST',
         descripcion: `Prescripción técnica complementaria IST N°${i + 1}`,
         responsable: 'SSO / Mantenimiento',
         plazo: '2026-12-30',
         estado: 'NO',
-        evidencia: ''
+        avance: 0,
+        evidencias: []
       }))
     ];
 
-    window.medidas = [...window.INITIAL_35_MEDIDAS];
+    window.normalizeMedida = function(m) {
+      let evs = [];
+      if (Array.isArray(m.evidencias)) {
+        evs = m.evidencias.slice(0, window.MAX_EVIDENCIAS);
+      } else if (m.evidencia && typeof m.evidencia === 'string' && m.evidencia.trim() !== '') {
+        evs = [{ nombre: 'Evidencia 1', url: m.evidencia.trim() }];
+      }
+      const agenteDefault = m.informe === 'HO.ZS.417.2026' ? 'Metales'
+        : m.informe === 'HO.ZS.439.2026' ? 'Sílice'
+        : m.informe === 'HO.ZS.416.2026' ? 'Ruido'
+        : 'Técnico / IST';
+      const avanceNum = Number.isFinite(Number(m.avance)) ? Math.min(100, Math.max(0, Number(m.avance))) : (m.estado === 'SI' ? 100 : 0);
+      return {
+        ...m,
+        agente: m.agente || agenteDefault,
+        avance: avanceNum,
+        evidencias: evs
+      };
+    };
+
+    window.medidas = window.INITIAL_35_MEDIDAS.map(window.normalizeMedida);
     let chartEstadoInstance = null;
     let chartInformesInstance = null;
+    let activeModalId = null;
+    let draftEvidencias = [];
 
     window.setDbStatus = function(text, isOk = true) {
       const el = document.getElementById('dbStatus');
@@ -222,7 +292,18 @@
     window.updateMedida = async function(id, field, value) {
       const idx = window.medidas.findIndex(m => m.id === id);
       if (idx === -1) return;
-      window.medidas[idx][field] = value;
+      if (field === 'avance') {
+        const num = Math.min(100, Math.max(0, Number(value) || 0));
+        window.medidas[idx].avance = num;
+        if (num === 100) window.medidas[idx].estado = 'SI';
+      } else if (field === 'estado') {
+        window.medidas[idx].estado = value;
+        if (value === 'SI' && window.medidas[idx].avance < 100) {
+          window.medidas[idx].avance = 100;
+        }
+      } else {
+        window.medidas[idx][field] = value;
+      }
       window.renderAll();
       if (window.firebaseReady && window.saveMedidaDB) {
         try {
@@ -231,6 +312,71 @@
           console.warn('Error guardando en Firebase:', e.message);
         }
       }
+    };
+
+    window.openEvidenciasModal = function(id) {
+      const m = window.medidas.find(x => x.id === id);
+      if (!m) return;
+      activeModalId = id;
+      draftEvidencias = (m.evidencias || []).map(ev => ({ ...ev }));
+      if (draftEvidencias.length === 0) {
+        draftEvidencias.push({ nombre: 'Evidencia 1', url: '' });
+      }
+      document.getElementById('modalMedidaId').textContent = `${m.id} (${m.agente})`;
+      renderModalEvidencias();
+      document.getElementById('evidenciasModal').classList.remove('hidden');
+    };
+
+    window.closeEvidenciasModal = function() {
+      document.getElementById('evidenciasModal').classList.add('hidden');
+      activeModalId = null;
+      draftEvidencias = [];
+    };
+
+    window.renderModalEvidencias = function() {
+      const list = document.getElementById('modalEvidenciasList');
+      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+      const filledCount = draftEvidencias.filter(e => (e.url || '').trim() !== '').length;
+      document.getElementById('modalEvidenciasCount').textContent = `${filledCount} / ${window.MAX_EVIDENCIAS} evidencias`;
+      document.getElementById('btnAddEvidenciaRow').classList.toggle('hidden', isViewer || draftEvidencias.length >= window.MAX_EVIDENCIAS);
+      document.getElementById('btnSaveEvidencias').classList.toggle('hidden', isViewer);
+
+      list.innerHTML = draftEvidencias.map((ev, i) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200">
+          <span class="text-xs font-bold text-slate-500 w-6 text-center">#${i + 1}</span>
+          <input type="text" ${isViewer ? 'disabled' : ''} value="${(ev.nombre || '').replace(/"/g, '&quot;')}"
+            placeholder="Nombre (ej. Foto, Acta)"
+            oninput="draftEvidencias[${i}].nombre = this.value"
+            class="border border-slate-300 rounded px-2 py-1 text-xs w-full sm:w-40 bg-white" />
+          <input type="url" ${isViewer ? 'disabled' : ''} value="${(ev.url || '').replace(/"/g, '&quot;')}"
+            placeholder="https://drive.google.com/..."
+            oninput="draftEvidencias[${i}].url = this.value"
+            class="border border-slate-300 rounded px-2 py-1 text-xs flex-1 min-w-[180px] bg-white" />
+          ${ev.url ? `<a href="${ev.url}" target="_blank" class="text-sky-600 hover:text-sky-800 text-xs font-semibold px-1.5">Abrir</a>` : ''}
+          ${!isViewer ? `<button onclick="removeEvidenciaSlot(${i})" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5" title="Quitar">✕</button>` : ''}
+        </div>
+      `).join('');
+    };
+
+    window.addEvidenciaSlot = function() {
+      if (draftEvidencias.length >= window.MAX_EVIDENCIAS) return;
+      draftEvidencias.push({ nombre: `Evidencia ${draftEvidencias.length + 1}`, url: '' });
+      renderModalEvidencias();
+    };
+
+    window.removeEvidenciaSlot = function(idx) {
+      draftEvidencias.splice(idx, 1);
+      renderModalEvidencias();
+    };
+
+    window.saveEvidenciasModal = async function() {
+      if (!activeModalId) return;
+      const clean = draftEvidencias
+        .map((e, i) => ({ nombre: (e.nombre || `Evidencia ${i + 1}`).trim(), url: (e.url || '').trim() }))
+        .filter(e => e.url !== '')
+        .slice(0, window.MAX_EVIDENCIAS);
+      await updateMedida(activeModalId, 'evidencias', clean);
+      closeEvidenciasModal();
     };
 
     window.migrar35Medidas = async function() {
@@ -246,7 +392,7 @@
           window.setDbStatus('Modo local', false);
         }
       } else {
-        window.medidas = [...window.INITIAL_35_MEDIDAS];
+        window.medidas = window.INITIAL_35_MEDIDAS.map(window.normalizeMedida);
         window.renderAll();
       }
     };
@@ -256,43 +402,63 @@
       if (!tbody) return;
       const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
       const inf = document.getElementById('filterInforme')?.value || '';
+      const ag = document.getElementById('filterAgente')?.value || '';
       const est = document.getElementById('filterEstado')?.value || '';
       const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
 
       const filtered = window.medidas.filter(m => {
-        const matchQ = !q || m.id.toLowerCase().includes(q) || m.descripcion.toLowerCase().includes(q) || m.responsable.toLowerCase().includes(q);
+        const matchQ = !q || m.id.toLowerCase().includes(q) || (m.descripcion || '').toLowerCase().includes(q) || (m.agente || '').toLowerCase().includes(q) || (m.responsable || '').toLowerCase().includes(q);
         const matchInf = !inf || m.informe === inf;
+        const matchAg = !ag || m.agente === ag;
         const matchEst = !est || m.estado === est;
-        return matchQ && matchInf && matchEst;
+        return matchQ && matchInf && matchAg && matchEst;
       });
 
       const countEl = document.getElementById('filteredCount');
       if (countEl) countEl.textContent = `Mostrando ${filtered.length} medidas`;
 
-      tbody.innerHTML = filtered.map(m => `
+      tbody.innerHTML = filtered.map(m => {
+        const evCount = Array.isArray(m.evidencias) ? m.evidencias.length : 0;
+        return `
         <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${m.id}</td>
-          <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">${m.informe}</td>
-          <td class="px-4 py-2.5 text-slate-700">${m.descripcion}</td>
-          <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${m.responsable}</td>
-          <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${m.plazo || '-'}</td>
-          <td class="px-4 py-2.5 text-center">
+          <td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${m.id}</td>
+          <td class="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">${m.informe}</td>
+          <td class="px-3 py-2.5 text-xs font-medium text-indigo-700 whitespace-nowrap">${m.agente}</td>
+          <td class="px-3 py-2.5 text-slate-700">
+            ${isViewer
+              ? `<span>${m.descripcion || ''}</span>`
+              : `<input type="text" value="${(m.descripcion || '').replace(/"/g, '&quot;')}"
+                   onchange="updateMedida('${m.id}', 'descripcion', this.value)"
+                   class="w-full min-w-[200px] text-xs border border-slate-200 hover:border-slate-300 rounded px-2 py-1 bg-transparent focus:bg-white" />`
+            }
+          </td>
+          <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap text-xs">${m.responsable}</td>
+          <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap text-xs">${m.plazo || '-'}</td>
+          <td class="px-3 py-2.5 text-center">
             <select ${isViewer ? 'disabled' : ''} onchange="updateMedida('${m.id}', 'estado', this.value)"
               class="text-xs font-semibold rounded px-2 py-1 border ${m.estado === 'SI' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-rose-50 text-rose-700 border-rose-300'}">
               <option value="NO" ${m.estado === 'NO' ? 'selected' : ''}>NO</option>
               <option value="SI" ${m.estado === 'SI' ? 'selected' : ''}>SI</option>
             </select>
           </td>
-          <td class="px-4 py-2.5">
-            ${isViewer
-              ? (m.evidencia ? `<a href="${m.evidencia}" target="_blank" class="text-sky-600 underline text-xs">Ver evidencia</a>` : '<span class="text-xs text-slate-400">Sin enlace</span>')
-              : `<input type="text" value="${m.evidencia || ''}" placeholder="Pegar enlace Drive…"
-                   onchange="updateMedida('${m.id}', 'evidencia', this.value)"
-                   class="w-full min-w-[160px] text-xs border border-slate-300 rounded px-2 py-1" />`
-            }
+          <td class="px-3 py-2.5">
+            <div class="flex flex-col items-center gap-1">
+              <input type="number" min="0" max="100" ${isViewer ? 'disabled' : ''} value="${m.avance || 0}"
+                onchange="updateMedida('${m.id}', 'avance', this.value)"
+                class="w-16 text-center text-xs font-semibold border border-slate-300 rounded px-1 py-0.5" />
+              <div class="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${m.avance >= 100 ? 'bg-emerald-500' : m.avance > 0 ? 'bg-sky-500' : 'bg-slate-300'}" style="width: ${m.avance || 0}%"></div>
+              </div>
+            </div>
           </td>
-        </tr>
-      `).join('');
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            <button onclick="openEvidenciasModal('${m.id}')"
+              class="px-2.5 py-1 rounded text-xs font-semibold border ${evCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'}">
+              📎 Evidencias (${evCount}/10)
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
     };
 
     window.renderCharts = function() {
@@ -307,10 +473,7 @@
           type: 'doughnut',
           data: {
             labels: ['Cumplidas (SI)', 'Pendientes (NO)'],
-            datasets: [{
-              data: [si, no],
-              backgroundColor: ['#10b981', '#f43f5e']
-            }]
+            datasets: [{ data: [si, no], backgroundColor: ['#10b981', '#f43f5e'] }]
           },
           options: { responsive: true, maintainAspectRatio: false }
         });
@@ -330,11 +493,7 @@
           type: 'bar',
           data: {
             labels: ['Metales (417)', 'Sílice (439)', 'Ruido (416)', 'ITI-6365'],
-            datasets: [{
-              label: '% Cumplimiento',
-              data: pcts,
-              backgroundColor: '#0284c7'
-            }]
+            datasets: [{ label: '% Cumplimiento', data: pcts, backgroundColor: '#0284c7' }]
           },
           options: {
             responsive: true,
@@ -350,21 +509,38 @@
       const si = window.medidas.filter(m => m.estado === 'SI').length;
       const no = total - si;
       const pct = total ? Math.round((si / total) * 100) : 0;
+      const avgAvance = total ? Math.round(window.medidas.reduce((acc, m) => acc + (Number(m.avance) || 0), 0) / total) : 0;
 
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiSi').textContent = si;
       document.getElementById('kpiNo').textContent = no;
       document.getElementById('kpiPct').textContent = `${pct}%`;
+      document.getElementById('kpiAvance').textContent = `${avgAvance}%`;
 
       renderTable();
       renderCharts();
     };
 
     window.exportCSV = function() {
-      const headers = ['ID', 'Informe', 'Descripcion', 'Responsable', 'Plazo', 'Estado', 'Evidencia'];
-      const rows = window.medidas.map(m =>
-        [m.id, m.informe, `"${(m.descripcion || '').replace(/"/g, '""')}"`, m.responsable, m.plazo, m.estado, m.evidencia || ''].join(',')
-      );
+      const evHeaders = Array.from({ length: window.MAX_EVIDENCIAS }, (_, i) => `Evidencia_${i + 1}`);
+      const headers = ['ID', 'Informe', 'Agente', 'Medida_de_Control', 'Responsable', 'Plazo', 'Estado', 'Avance_%', ...evHeaders];
+      const rows = window.medidas.map(m => {
+        const evCols = Array.from({ length: window.MAX_EVIDENCIAS }, (_, i) => {
+          const ev = (m.evidencias || [])[i];
+          return ev ? `"${(ev.url || '').replace(/"/g, '""')}"` : '';
+        });
+        return [
+          m.id,
+          m.informe,
+          `"${(m.agente || '').replace(/"/g, '""')}"`,
+          `"${(m.descripcion || '').replace(/"/g, '""')}"`,
+          `"${(m.responsable || '').replace(/"/g, '""')}"`,
+          m.plazo || '',
+          m.estado,
+          `${m.avance || 0}%`,
+          ...evCols
+        ].join(',');
+      });
       const csv = [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -373,7 +549,6 @@
       link.click();
     };
 
-    // Render inicial inmediato para que nunca se quede en 0
     window.renderAll();
   </script>
 
@@ -427,7 +602,7 @@
         window.setDbStatus('Conectado (Firebase)', true);
         onSnapshot(window.medidasRef, (snapshot) => {
           const data = [];
-          snapshot.forEach(d => data.push(d.data()));
+          snapshot.forEach(d => data.push(window.normalizeMedida(d.data())));
           if (data.length > 0) {
             window.medidas = data.sort((a, b) => a.id.localeCompare(b.id));
           }
