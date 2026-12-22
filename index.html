@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gestión y Seguimiento SSO — Huachipato (IST 2026)</title>
+  <link rel="icon" href="data:," />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -155,4 +156,801 @@
         <h2 class="text-lg font-bold text-slate-800">Instructivo de Uso — Seguimiento SSO Huachipato</h2>
         <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
           <li><strong>Cargar las 35 Medidas:</strong> Presiona el botón naranja <em>"Cargar 35 Medidas (Excel)"</em> para inicializar o actualizar la base de datos en Firebase con los textos literales de la columna G de la planilla Excel.</li>
-          <li><strong>Editar Medida de Control, Estado y % de Avance:</strong> Con el perfil <em>Administrador</em> activo, puedes ajustar el <em>% de Avance (0
+          <li><strong>Editar Medida de Control, Estado y % de Avance:</strong> Con el perfil <em>Administrador</em> activo, puedes ajustar el <em>% de Avance (0–100%)</em>, cambiar el estado entre <strong>SI</strong> y <strong>NO</strong> o editar el texto de la medida. Todo se guarda en Firebase automáticamente.</li>
+          <li><strong>Cargar hasta 10 Evidencias por Medida:</strong> Haz clic en el botón <em>"Evidencias (X/10)"</em> en la fila correspondiente para pegar hasta 10 enlaces de Google Drive, OneDrive u otros respaldos con su nombre opcional.</li>
+          <li><strong>Reportes:</strong> Usa <em>Exportar CSV</em> para abrir los datos completos (incluyendo las 10 columnas de evidencia) en Excel o <em>Imprimir / PDF</em> para generar un informe ejecutivo.</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de Evidencias (hasta 10 por medida) -->
+  <div id="evidenciasModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Evidencias — <span id="modalMedidaId"></span></h3>
+          <p class="text-xs text-slate-500">Asocia hasta 10 enlaces de respaldo (Google Drive, PDF, fotos)</p>
+        </div>
+        <button onclick="closeEvidenciasModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+      <div id="modalEvidenciasList" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 rounded-b-xl flex justify-between items-center">
+        <span id="modalEvidenciasCount" class="text-xs font-semibold text-slate-600">0 / 10 evidencias</span>
+        <div class="flex gap-2">
+          <button id="btnAddEvidenciaRow" onclick="addEvidenciaSlot()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded text-xs font-semibold">
+            + Agregar Evidencia
+          </button>
+          <button id="btnSaveEvidencias" onclick="saveEvidenciasModal()" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-1.5 rounded text-xs font-semibold">
+            Guardar Cambios
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lógica principal y 35 medidas literales desde columna G del Excel -->
+  <script>
+    window.MAX_EVIDENCIAS = 10;
+
+    window.INITIAL_35_MEDIDAS = [
+      {
+            "id": "M-01",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Mantener las actuales condiciones de trabajo y ventilación en Taller de Mantención Mecánica para evitar incremento en concentraciones de Manganeso (sin requerimiento de nueva extracción localizada por Nivel de Riesgo 1).",
+            "responsable": "Jefe de Mantención / Ing. SSO",
+            "plazo": "Permanente",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "M-02",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Capacitar anualmente (mín. 1 hora cronológica) a trabajadores de Taller respecto a Manganeso: vías de ingreso, efectos agudos/crónicos, medidas de control, uso correcto de EPP y hábitos de higiene (Punto VIII Protocolo MINSAL).",
+            "responsable": "Ing. SSO / Capacitación",
+            "plazo": "2026-12-30 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "M-03",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Implementar medidas de higiene personal mediante lavado de manos y rostro con jabón antes/después de comer, beber o fumar y al finalizar la jornada, realizando capacitación específica sobre el tema.",
+            "responsable": "Ing. SSO / Supervisor Taller",
+            "plazo": "2026-11-14 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "M-04",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Elaborar mapa de riesgos por metal que indique los lugares con exposición a Manganeso y sus respectivos Niveles de Riesgo (según Tabla N° 1 del Protocolo, relación CPP/LPP).",
+            "responsable": "Ing. SSO",
+            "plazo": "2026-11-11 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "M-05",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Instalar señalética en lugares visibles del Taller que indique la presencia de riesgo por exposición a Manganeso y la prohibición de comer, beber o fumar en el área.",
+            "responsable": "Supervisor Taller / Ing. SSO",
+            "plazo": "2026-11-14 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "M-06",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Informar a cada trabajador (ODI / IRL) acerca de los riesgos de exposición a Manganeso, medidas preventivas y procedimientos de trabajo correcto conforme a Arts. 15° y 16° del D.S. N° 44/2024.",
+            "responsable": "Ing. SSO / Línea de Mando",
+            "plazo": "2027-02-02 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "M-07",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Informar al Comité Paritario de Higiene y Seguridad, Departamento de Prevención, sindicatos y trabajadores sobre los resultados del informe técnico y medidas prescritas (Punto III Protocolo MINSAL).",
+            "responsable": "Ing. SSO / Presidente CPHS",
+            "plazo": "2026-12-04 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "M-08",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Actualizar Sistema de Gestión de Riesgos (D.S. N° 76 / Art. 66 bis Ley 16.744) incorporando el agente Manganeso y establecer cronograma anual de implementación y verificación (incluyendo programa CPHS).",
+            "responsable": "Ing. SSO / CPHS",
+            "plazo": "2027-02-02 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "M-09",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Verificar que los equipos de protección respiratoria entregados (respirador medio rostro doble vía Air S950 / 3M 6000 con filtros 3M 2091 o 7093 tipo P100) estén vigentes en Registro ISP.",
+            "responsable": "Bodega EPP / Ing. SSO",
+            "plazo": "2026-11-09 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "M-10",
+            "informe": "HO.ZS.417.2026",
+            "agente": "Metales en Aire (Manganeso)",
+            "descripcion": "Mantener Programa de Protección Respiratoria completo (letras a a j): evaluación riesgo, áreas de uso, selección participativa, pruebas de ajuste (fit test cada 12 meses), capacitación teórico-práctica, criterios recambio, evaluación salud y disposición final filtros (RESPEL).",
+            "responsable": "Ing. SSO / Salud Ocupacional / Bodega",
+            "plazo": "2027-02-02 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-01",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Adoptar medidas preventivas operacionales para evitar aumento de Polvo Fracción Respirable (que alcanzó 75% LPP en GES Mecánico), aplicando métodos de supresión de polvo (ej. humectación) cuando la tarea lo permita.",
+            "responsable": "Jefe Mantenimiento / Supervisor",
+            "plazo": "Permanente",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-02",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Capacitar a trabajadores de Mantenimiento sobre sílice libre cristalizada y polvos respirables: origen, riesgos a la salud, procedimientos seguros de trabajo y uso correcto/permanente de protección respiratoria.",
+            "responsable": "Ing. SSO / Capacitación",
+            "plazo": "2026-12-30 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-03",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Implementar medidas de higiene personal en Mantenimiento mediante lavado de manos y rostro con jabón antes y después de realizar actividades fuera del proceso, realizando capacitación al respecto.",
+            "responsable": "Supervisor Mantenimiento / Ing. SSO",
+            "plazo": "2026-11-21 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-04",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Informar a cada trabajador los riesgos de sus labores, medidas preventivas, métodos correctos y resultados del informe técnico, ejecutando capacitaciones teórico-prácticas periódicas con evaluación (Arts. 15° y 16° D.S. 44).",
+            "responsable": "Ing. SSO / Línea de Mando",
+            "plazo": "2026-11-18 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-05",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Informar a Comité Paritario (CPHS), Sindicatos, trabajadores y sus representantes sobre los resultados del informe de sílice y polvos (Punto 6.6 Protocolo Sílice MINSAL) con respaldo firmado.",
+            "responsable": "Ing. SSO / Presidente CPHS",
+            "plazo": "2026-11-18 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-06",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Actualizar el Plan/Programa o Sistema de Gestión de Riesgos para controlar integralmente la exposición a sílice y establecer cronograma anual de implementación y verificación de efectividad.",
+            "responsable": "Ing. SSO",
+            "plazo": "2027-02-09 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-07",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Gestionar el ingreso preventivo del personal perteneciente al GES01 Mecánico (10 hombres) al Programa de Vigilancia de la Salud IST por exposición a Polvo Fracción Respirable (CPP 1,789 mg/m3 = 75% LPP, supera 50% LPP).",
+            "responsable": "Ing. SSO / Salud Ocupacional",
+            "plazo": "2026-11-21 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-08",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Verificar en un plazo de 5 días que los respiradores de medio rostro doble vía con filtros P100 o P3 entregados al personal de Mantenimiento se encuentren acreditados en el Registro de EPP del ISPCh.",
+            "responsable": "Bodega EPP / Ing. SSO",
+            "plazo": "2026-11-16 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-09",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Establecer e implementar Programa de Protección Respiratoria (letras a a i): evaluación riesgo, áreas de uso, selección participativa (Guía ISP v2.0), prueba de ajuste (Fit Test cada 12 meses), información, capacitación teórico-práctica con verificación, recambio, aptitud médica y disposición final de filtros.",
+            "responsable": "Ing. SSO / Salud Ocupacional / Bodega",
+            "plazo": "2026-12-11 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "S-10",
+            "informe": "HO.ZS.439.2026",
+            "agente": "Sílice y Polvos Fracción Respirable",
+            "descripcion": "Informar por escrito a empresas contratistas los niveles de exposición a sílice por área (Circular 3064 SUSESO) y desarrollar la Pauta de Autoevaluación frente al Riesgo de Exposición a Sílice (Circular N° 2971 SUSESO).",
+            "responsable": "Ing. SSO / Administrador Contratos",
+            "plazo": "2026-12-11 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-01",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Mantener esmeriles angulares (4,5\" y 9\") y discos en condiciones técnicas óptimas: usar discos compatibles, retirar discos desgastados/fisurados/desbalanceados, verificar brida/guarda, fijar piezas en prensa/tornillo de banco y evaluar compra de discos de bajo ruido y herramientas de menor emisión sonora.",
+            "responsable": "Jefe Taller Mecánico / Adquisiciones",
+            "plazo": "2027-10-30 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "R-02",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Mantener actualizado programa de mantenimiento mecánico y/o eléctrico periódico y predictivo a todas las máquinas, herramientas y equipos de los sectores evaluados, llevando hoja de vida o bitácora por equipo.",
+            "responsable": "Jefe Mantenimiento / Planificación",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-03",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Instalar señalética de advertencia de peligro por ruido elevado y obligatoriedad de uso de protección auditiva en lugares visibles de todos los sectores/zonas con niveles elevados de ruido.",
+            "responsable": "Ing. SSO / Supervisores de Área",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-04",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Reemplazar señaléticas de ruido deterioradas o con información poco específica y verificar su correcta ubicación visible en los sectores evaluados.",
+            "responsable": "Ing. SSO / CPHS",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-05",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Capacitar a los trabajadores sobre uso correcto y permanente de protectores auditivos (orejera MSA XLS), limpieza, mantención y sustitución oportuna, dejando registros firmados y detallados (Art. 13° D.S. 44/2024).",
+            "responsable": "Ing. SSO / Capacitación",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "R-06",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Generar/actualizar Informe con Nómina de Expuestos (INE) en plataforma IST e incorporar a los trabajadores del GES Mecánico 01 al Programa de Vigilancia de la Salud Auditiva (Nivel Seguimiento 1, audiometría cada 3 años).",
+            "responsable": "Ing. SSO / Salud Ocupacional",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "R-07",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Mantener operativo el Programa de Protección Auditiva (Guía ISPCh): entrenamiento en colocación/compatibilidad con otros EPP, supervisión periódica por jefaturas (ejemplo de uso), control de deterioro y recambio oportuno.",
+            "responsable": "Supervisores / Ing. SSO / Bodega",
+            "plazo": "Permanente",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-08",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Informar a cada trabajador los riesgos de exposición a ruido, medidas preventivas, procedimientos seguros y resultados del informe técnico (Art. 15° D.S. N° 44), manteniendo registros firmados.",
+            "responsable": "Ing. SSO / Línea de Mando",
+            "plazo": "2026-11-29 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "R-09",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Ejecutar capacitaciones teórico-prácticas periódicas en prevención de riesgos laborales incluyendo salud auditiva y autocuidado, con evaluación de aprendizaje (Art. 16° D.S. N° 44).",
+            "responsable": "Ing. SSO / Capacitación",
+            "plazo": "2026-12-30 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "R-10",
+            "informe": "HO.ZS.416.2026",
+            "agente": "Ruido Ocupacional (PREXOR)",
+            "descripcion": "Coordinar y realizar audiometrías de egreso (examen post-ocupacional) a trabajadores expuestos con riesgo que se desvinculen de la empresa, notificando formalmente al IST.",
+            "responsable": "RR.HH. / Salud Ocupacional / Ing. SSO",
+            "plazo": "Cuando corresponda",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "T-01",
+            "informe": "ITI-63654",
+            "agente": "Trastornos Musculoesqueléticos (TMERT)",
+            "descripcion": "Elaborar, difundir e implementar Procedimiento de Trabajo Seguro (PTS) para entrega, retiro y traslado de herramientas y materiales: identificación/rotulación previa de pesos, metodología segura, uso obligatorio de ayudas mecánicas sobre 20 kg y verificación periódica.",
+            "responsable": "Ing. SSO / Jefes Mantenimiento y Bodega",
+            "plazo": "2027-01-19 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      },
+      {
+            "id": "T-02",
+            "informe": "ITI-63654",
+            "agente": "Trastornos Musculoesqueléticos (TMERT)",
+            "descripcion": "Implementar Procedimiento de pausas y ejercicios compensatorios: pausas de recuperación de 10 minutos cada 50 minutos de trabajo continuo en tareas con posturas estáticas/forzadas o repetitivas, más ejercicios de elongación 2 veces por jornada (antes de colación y término de turno).",
+            "responsable": "Supervisores / Ing. SSO",
+            "plazo": "2027-01-19 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "T-03",
+            "informe": "ITI-63654",
+            "agente": "Trastornos Musculoesqueléticos (TMERT)",
+            "descripcion": "Capacitar a los trabajadores en técnicas correctas de Manejo Manual de Cargas (MMC), empuje y arrastre según Guía Técnica MINTRAB (postura, fuerza, agarre, desplazamiento y uso de ayudas mecánicas).",
+            "responsable": "Ing. SSO / Organismo Administrador (IST)",
+            "plazo": "2027-01-19 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "T-04",
+            "informe": "ITI-63654",
+            "agente": "Trastornos Musculoesqueléticos (TMERT)",
+            "descripcion": "Ejecutar capacitación integral sobre Trastornos Musculoesqueléticos (TME) conforme al PVOTME vigente (duración total 8 horas, mínimo 50% práctico, periodicidad cada 2 años): factores de riesgo, medidas preventivas, uso ayudas mecánicas y posturas seguras.",
+            "responsable": "Ing. SSO / IST",
+            "plazo": "2027-01-19 00:00:00",
+            "estado": "NO",
+            "avance": 0,
+            "evidencias": []
+      },
+      {
+            "id": "T-05",
+            "informe": "ITI-63654",
+            "agente": "Trastornos Musculoesqueléticos (TMERT)",
+            "descripcion": "Incorporar a los 4 puestos de trabajo con condición No Aceptable / Crítica (total 30 trabajadores según Anexo N° 1) al Programa de Vigilancia de la Salud por exposición a factores de riesgo TMERT.",
+            "responsable": "Ing. SSO / Salud Ocupacional",
+            "plazo": "2027-01-19 00:00:00",
+            "estado": "SI",
+            "avance": 100,
+            "evidencias": []
+      }
+];
+
+    window.normalizeMedida = function(m) {
+      let evs = [];
+      if (Array.isArray(m.evidencias)) {
+        evs = m.evidencias.slice(0, window.MAX_EVIDENCIAS);
+      } else if (m.evidencia && typeof m.evidencia === 'string' && m.evidencia.trim() !== '') {
+        evs = [{ nombre: 'Evidencia 1', url: m.evidencia.trim() }];
+      }
+      const avanceNum = Number.isFinite(Number(m.avance)) ? Math.min(100, Math.max(0, Number(m.avance))) : (m.estado === 'SI' ? 100 : 0);
+      return {
+        ...m,
+        plazo: typeof m.plazo === 'string' ? m.plazo.replace(' 00:00:00', '') : (m.plazo || '-'),
+        avance: avanceNum,
+        evidencias: evs
+      };
+    };
+
+    window.medidas = window.INITIAL_35_MEDIDAS.map(window.normalizeMedida);
+    let chartEstadoInstance = null;
+    let chartInformesInstance = null;
+    let activeModalId = null;
+    let draftEvidencias = [];
+
+    window.setDbStatus = function(text, isOk = true) {
+      const el = document.getElementById('dbStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOk
+        ? 'px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+        : 'px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-200 border border-amber-400/30';
+    };
+
+    window.showTab = function(tabName) {
+      ['dashboard', 'matriz', 'instructivo'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+          btn.className = t === tabName
+            ? 'py-3 border-b-2 border-sky-600 text-sky-700'
+            : 'py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900';
+        }
+      });
+      if (tabName === 'matriz') renderTable();
+    };
+
+    window.updateMedida = async function(id, field, value) {
+      const idx = window.medidas.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      if (field === 'avance') {
+        const num = Math.min(100, Math.max(0, Number(value) || 0));
+        window.medidas[idx].avance = num;
+        if (num === 100) window.medidas[idx].estado = 'SI';
+      } else if (field === 'estado') {
+        window.medidas[idx].estado = value;
+        if (value === 'SI' && window.medidas[idx].avance < 100) {
+          window.medidas[idx].avance = 100;
+        }
+      } else {
+        window.medidas[idx][field] = value;
+      }
+      window.renderAll();
+      if (window.firebaseReady && window.saveMedidaDB) {
+        try {
+          await window.saveMedidaDB(window.medidas[idx]);
+        } catch (e) {
+          console.warn('Error guardando en Firebase:', e.message);
+        }
+      }
+    };
+
+    window.openEvidenciasModal = function(id) {
+      const m = window.medidas.find(x => x.id === id);
+      if (!m) return;
+      activeModalId = id;
+      draftEvidencias = (m.evidencias || []).map(ev => ({ ...ev }));
+      if (draftEvidencias.length === 0) {
+        draftEvidencias.push({ nombre: 'Evidencia 1', url: '' });
+      }
+      document.getElementById('modalMedidaId').textContent = `${m.id} (${m.agente})`;
+      renderModalEvidencias();
+      document.getElementById('evidenciasModal').classList.remove('hidden');
+    };
+
+    window.closeEvidenciasModal = function() {
+      document.getElementById('evidenciasModal').classList.add('hidden');
+      activeModalId = null;
+      draftEvidencias = [];
+    };
+
+    window.renderModalEvidencias = function() {
+      const list = document.getElementById('modalEvidenciasList');
+      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+      const filledCount = draftEvidencias.filter(e => (e.url || '').trim() !== '').length;
+      document.getElementById('modalEvidenciasCount').textContent = `${filledCount} / ${window.MAX_EVIDENCIAS} evidencias`;
+      document.getElementById('btnAddEvidenciaRow').classList.toggle('hidden', isViewer || draftEvidencias.length >= window.MAX_EVIDENCIAS);
+      document.getElementById('btnSaveEvidencias').classList.toggle('hidden', isViewer);
+
+      list.innerHTML = draftEvidencias.map((ev, i) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200">
+          <span class="text-xs font-bold text-slate-500 w-6 text-center">#${i + 1}</span>
+          <input type="text" ${isViewer ? 'disabled' : ''} value="${(ev.nombre || '').replace(/"/g, '&quot;')}"
+            placeholder="Nombre (ej. Foto, Acta)"
+            oninput="draftEvidencias[${i}].nombre = this.value"
+            class="border border-slate-300 rounded px-2 py-1 text-xs w-full sm:w-40 bg-white" />
+          <input type="url" ${isViewer ? 'disabled' : ''} value="${(ev.url || '').replace(/"/g, '&quot;')}"
+            placeholder="https://drive.google.com/..."
+            oninput="draftEvidencias[${i}].url = this.value"
+            class="border border-slate-300 rounded px-2 py-1 text-xs flex-1 min-w-[180px] bg-white" />
+          ${ev.url ? `<a href="${ev.url}" target="_blank" class="text-sky-600 hover:text-sky-800 text-xs font-semibold px-1.5">Abrir</a>` : ''}
+          ${!isViewer ? `<button onclick="removeEvidenciaSlot(${i})" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5" title="Quitar">✕</button>` : ''}
+        </div>
+      `).join('');
+    };
+
+    window.addEvidenciaSlot = function() {
+      if (draftEvidencias.length >= window.MAX_EVIDENCIAS) return;
+      draftEvidencias.push({ nombre: `Evidencia ${draftEvidencias.length + 1}`, url: '' });
+      renderModalEvidencias();
+    };
+
+    window.removeEvidenciaSlot = function(idx) {
+      draftEvidencias.splice(idx, 1);
+      renderModalEvidencias();
+    };
+
+    window.saveEvidenciasModal = async function() {
+      if (!activeModalId) return;
+      const clean = draftEvidencias
+        .map((e, i) => ({ nombre: (e.nombre || `Evidencia ${i + 1}`).trim(), url: (e.url || '').trim() }))
+        .filter(e => e.url !== '')
+        .slice(0, window.MAX_EVIDENCIAS);
+      await updateMedida(activeModalId, 'evidencias', clean);
+      closeEvidenciasModal();
+    };
+
+    window.migrar35Medidas = async function() {
+      const ok = confirm('¿Cargar / restablecer las 35 medidas exactas desde la columna G del Excel en Firebase?');
+      if (!ok) return;
+      if (window.firebaseReady && window.clearAndSeed35DB) {
+        try {
+          window.setDbStatus('Cargando…', false);
+          await window.clearAndSeed35DB();
+          window.setDbStatus('Conectado (Firebase)', true);
+        } catch (e) {
+          alert('No se pudo escribir en Firebase: ' + e.message);
+          window.setDbStatus('Modo local', false);
+        }
+      } else {
+        window.medidas = window.INITIAL_35_MEDIDAS.map(window.normalizeMedida);
+        window.renderAll();
+      }
+    };
+
+    window.renderTable = function() {
+      const tbody = document.getElementById('medidasTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const inf = document.getElementById('filterInforme')?.value || '';
+      const ag = document.getElementById('filterAgente')?.value || '';
+      const est = document.getElementById('filterEstado')?.value || '';
+      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+
+      const filtered = window.medidas.filter(m => {
+        const matchQ = !q || m.id.toLowerCase().includes(q) || (m.descripcion || '').toLowerCase().includes(q) || (m.agente || '').toLowerCase().includes(q) || (m.responsable || '').toLowerCase().includes(q);
+        const matchInf = !inf || m.informe === inf;
+        const matchAg = !ag || m.agente === ag;
+        const matchEst = !est || m.estado === est;
+        return matchQ && matchInf && matchAg && matchEst;
+      });
+
+      const countEl = document.getElementById('filteredCount');
+      if (countEl) countEl.textContent = `Mostrando ${filtered.length} medidas`;
+
+      tbody.innerHTML = filtered.map(m => {
+        const evCount = Array.isArray(m.evidencias) ? m.evidencias.length : 0;
+        return `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${m.id}</td>
+          <td class="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">${m.informe}</td>
+          <td class="px-3 py-2.5 text-xs font-medium text-indigo-700">${m.agente}</td>
+          <td class="px-3 py-2.5 text-xs text-slate-700">
+            ${isViewer
+              ? `<span>${m.descripcion || ''}</span>`
+              : `<textarea rows="3" onchange="updateMedida('${m.id}', 'descripcion', this.value)"
+                   class="w-full min-w-[320px] text-xs border border-slate-200 hover:border-slate-300 rounded px-2 py-1 bg-transparent focus:bg-white leading-snug">${(m.descripcion || '')}</textarea>`
+            }
+          </td>
+          <td class="px-3 py-2.5 text-slate-600 text-xs">${m.responsable}</td>
+          <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap text-xs">${m.plazo || '-'}</td>
+          <td class="px-3 py-2.5 text-center">
+            <select ${isViewer ? 'disabled' : ''} onchange="updateMedida('${m.id}', 'estado', this.value)"
+              class="text-xs font-semibold rounded px-2 py-1 border ${m.estado === 'SI' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-rose-50 text-rose-700 border-rose-300'}">
+              <option value="NO" ${m.estado === 'NO' ? 'selected' : ''}>NO</option>
+              <option value="SI" ${m.estado === 'SI' ? 'selected' : ''}>SI</option>
+            </select>
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="flex flex-col items-center gap-1">
+              <input type="number" min="0" max="100" ${isViewer ? 'disabled' : ''} value="${m.avance || 0}"
+                onchange="updateMedida('${m.id}', 'avance', this.value)"
+                class="w-16 text-center text-xs font-semibold border border-slate-300 rounded px-1 py-0.5" />
+              <div class="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${m.avance >= 100 ? 'bg-emerald-500' : m.avance > 0 ? 'bg-sky-500' : 'bg-slate-300'}" style="width: ${m.avance || 0}%"></div>
+              </div>
+            </div>
+          </td>
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            <button onclick="openEvidenciasModal('${m.id}')"
+              class="px-2.5 py-1 rounded text-xs font-semibold border ${evCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'}">
+              📎 Evidencias (${evCount}/10)
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
+    };
+
+    window.renderCharts = function() {
+      const total = window.medidas.length;
+      const si = window.medidas.filter(m => m.estado === 'SI').length;
+      const no = total - si;
+
+      const ctxEstado = document.getElementById('chartEstado')?.getContext('2d');
+      if (ctxEstado) {
+        if (chartEstadoInstance) chartEstadoInstance.destroy();
+        chartEstadoInstance = new Chart(ctxEstado, {
+          type: 'doughnut',
+          data: {
+            labels: ['Cumplidas (SI)', 'Pendientes (NO)'],
+            datasets: [{ data: [si, no], backgroundColor: ['#10b981', '#f43f5e'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      const informes = ['HO.ZS.417.2026', 'HO.ZS.439.2026', 'HO.ZS.416.2026', 'ITI-63654'];
+      const pcts = informes.map(inf => {
+        const subset = window.medidas.filter(m => m.informe === inf);
+        if (!subset.length) return 0;
+        return Math.round((subset.filter(m => m.estado === 'SI').length / subset.length) * 100);
+      });
+
+      const ctxInf = document.getElementById('chartInformes')?.getContext('2d');
+      if (ctxInf) {
+        if (chartInformesInstance) chartInformesInstance.destroy();
+        chartInformesInstance = new Chart(ctxInf, {
+          type: 'bar',
+          data: {
+            labels: ['Metales (417)', 'Sílice (439)', 'Ruido (416)', 'TMERT (ITI-63654)'],
+            datasets: [{ label: '% Cumplimiento', data: pcts, backgroundColor: '#0284c7' }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } }
+          }
+        });
+      }
+    };
+
+    window.renderAll = function() {
+      const total = window.medidas.length;
+      const si = window.medidas.filter(m => m.estado === 'SI').length;
+      const no = total - si;
+      const pct = total ? Math.round((si / total) * 100) : 0;
+      const avgAvance = total ? Math.round(window.medidas.reduce((acc, m) => acc + (Number(m.avance) || 0), 0) / total) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiSi').textContent = si;
+      document.getElementById('kpiNo').textContent = no;
+      document.getElementById('kpiPct').textContent = `${pct}%`;
+      document.getElementById('kpiAvance').textContent = `${avgAvance}%`;
+
+      renderTable();
+      renderCharts();
+    };
+
+    window.exportCSV = function() {
+      const evHeaders = Array.from({ length: window.MAX_EVIDENCIAS }, (_, i) => `Evidencia_${i + 1}`);
+      const headers = ['ID', 'Informe', 'Agente', 'Medida_de_Control', 'Responsable', 'Plazo', 'Estado', 'Avance_%', ...evHeaders];
+      const rows = window.medidas.map(m => {
+        const evCols = Array.from({ length: window.MAX_EVIDENCIAS }, (_, i) => {
+          const ev = (m.evidencias || [])[i];
+          return ev ? `"${(ev.url || '').replace(/"/g, '""')}"` : '';
+        });
+        return [
+          m.id,
+          m.informe,
+          `"${(m.agente || '').replace(/"/g, '""')}"`,
+          `"${(m.descripcion || '').replace(/"/g, '""')}"`,
+          `"${(m.responsable || '').replace(/"/g, '""')}"`,
+          m.plazo || '',
+          m.estado,
+          `${m.avance || 0}%`,
+          ...evCols
+        ].join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'seguimiento_sso_ist_2026.csv';
+      link.click();
+    };
+
+    window.renderAll();
+  </script>
+
+  <!-- Conexión Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
+      authDomain: "ist-csh-2026.firebaseapp.com",
+      projectId: "ist-csh-2026",
+      storageBucket: "ist-csh-2026.firebasestorage.app",
+      messagingSenderId: "290655936367",
+      appId: "1:290655936367:web:95608f51781f94c484929a",
+      measurementId: "G-49891NT03D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const COLLECTION_NAME = "medidas_sso_2026";
+
+    window.firebaseReady = false;
+    window.medidasRef = collection(db, COLLECTION_NAME);
+    window.saveMedidaDB = async (medida) => {
+      await setDoc(doc(db, COLLECTION_NAME, medida.id), medida);
+    };
+    window.deleteMedidaDB = async (id) => {
+      await deleteDoc(doc(db, COLLECTION_NAME, id));
+    };
+    window.clearAndSeed35DB = async () => {
+      const snap = await getDocs(window.medidasRef);
+      for (const d of snap.docs) {
+        await deleteDoc(doc(db, COLLECTION_NAME, d.id));
+      }
+      for (const m of window.INITIAL_35_MEDIDAS) {
+        await setDoc(doc(db, COLLECTION_NAME, m.id), m);
+      }
+    };
+
+    signInAnonymously(auth).catch(err => {
+      console.warn("Auth anónimo:", err.message);
+      window.setDbStatus('Modo local', false);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.firebaseReady = true;
+        window.setDbStatus('Conectado (Firebase)', true);
+        onSnapshot(window.medidasRef, (snapshot) => {
+          const data = [];
+          snapshot.forEach(d => data.push(window.normalizeMedida(d.data())));
+          if (data.length > 0) {
+            window.medidas = data.sort((a, b) => a.id.localeCompare(b.id));
+          }
+          window.renderAll();
+        }, (err) => {
+          console.warn("Firestore offline/reglas:", err.message);
+          window.setDbStatus('Sin permisos Firestore', false);
+          window.renderAll();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
