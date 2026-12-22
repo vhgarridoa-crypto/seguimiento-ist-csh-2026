@@ -6,66 +6,6 @@
   <title>Gestión y Seguimiento SSO — Huachipato (IST 2026)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
-      authDomain: "ist-csh-2026.firebaseapp.com",
-      projectId: "ist-csh-2026",
-      storageBucket: "ist-csh-2026.firebasestorage.app",
-      messagingSenderId: "290655936367",
-      appId: "1:290655936367:web:95608f51781f94c484929a",
-      measurementId: "G-49891NT03D"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const COLLECTION_NAME = "medidas_sso_2026";
-
-    window.firebaseReady = false;
-    window.medidasRef = collection(db, COLLECTION_NAME);
-    window.saveMedidaDB = async (medida) => {
-      await setDoc(doc(db, COLLECTION_NAME, medida.id), medida);
-    };
-    window.deleteMedidaDB = async (id) => {
-      await deleteDoc(doc(db, COLLECTION_NAME, id));
-    };
-    window.clearAndSeed35DB = async () => {
-      const snap = await getDocs(window.medidasRef);
-      for (const d of snap.docs) {
-        await deleteDoc(doc(db, COLLECTION_NAME, d.id));
-      }
-      for (const m of window.INITIAL_35_MEDIDAS) {
-        await setDoc(doc(db, COLLECTION_NAME, m.id), m);
-      }
-    };
-
-    signInAnonymously(auth).catch(err => console.warn("Auth anónimo:", err.message));
-
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        window.firebaseReady = true;
-        onSnapshot(window.medidasRef, (snapshot) => {
-          const data = [];
-          snapshot.forEach(d => data.push(d.data()));
-          if (data.length > 0) {
-            window.medidas = data.sort((a, b) => a.id.localeCompare(b.id));
-            window.renderAll();
-          } else {
-            window.medidas = [...window.INITIAL_35_MEDIDAS];
-            window.renderAll();
-          }
-        }, (err) => {
-          console.warn("Firestore offline/reglas:", err.message);
-          window.renderAll();
-        });
-      }
-    });
-  </script>
   <style>
     body { background-color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
     .bg-cap { background-color: #0F2942; }
@@ -95,7 +35,7 @@
         <a href="https://drive.google.com/drive/project/1yA5fNLt-_Gq0_IGOSPAsIG6_WUfODHQ?usp=sharing" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs font-semibold">
           📁 Carpeta Evidencias (Drive)
         </a>
-        <select id="roleSelect" class="bg-cap-light border border-sky-400/40 rounded px-2 py-1 text-white text-xs">
+        <select id="roleSelect" onchange="renderTable()" class="bg-cap-light border border-sky-400/40 rounded px-2 py-1 text-white text-xs">
           <option value="admin" selected>Perfil: Administrador</option>
           <option value="viewer">Perfil: Solo Lectura</option>
         </select>
@@ -167,4 +107,338 @@
             <option value="HO.ZS.417.2026">HO.ZS.417.2026 (Metales)</option>
             <option value="HO.ZS.439.2026">HO.ZS.439.2026 (Sílice)</option>
             <option value="HO.ZS.416.2026">HO.ZS.416.2026 (Ruido)</option>
-            <option value="ITI-6365
+            <option value="ITI-6365">ITI-6365 (Técnico)</option>
+          </select>
+          <select id="filterEstado" onchange="renderTable()" class="border border-slate-300 rounded px-2 py-1.5 text-sm">
+            <option value="">Todos los estados</option>
+            <option value="SI">Cumplidas (SI)</option>
+            <option value="NO">Pendientes (NO)</option>
+          </select>
+        </div>
+        <span id="filteredCount" class="text-xs text-slate-500 font-medium">Mostrando 0 medidas</span>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">ID</th>
+              <th class="px-4 py-3">Informe</th>
+              <th class="px-4 py-3">Descripción de la Medida</th>
+              <th class="px-4 py-3">Responsable</th>
+              <th class="px-4 py-3">Plazo</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+              <th class="px-4 py-3">Evidencia (Link / Drive)</th>
+            </tr>
+          </thead>
+          <tbody id="medidasTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pestaña: Instructivo -->
+    <section id="view-instructivo" class="hidden">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4 max-w-4xl">
+        <h2 class="text-lg font-bold text-slate-800">Instructivo de Uso — Seguimiento SSO Huachipato</h2>
+        <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
+          <li><strong>Cargar las 35 Medidas:</strong> Presiona el botón naranja <em>"Cargar 35 Medidas (Excel)"</em> si la base de datos en Firebase está vacía o deseas restablecer la matriz base.</li>
+          <li><strong>Actualizar Estado:</strong> En la pestaña <em>Matriz de Medidas (35)</em>, con el perfil <em>Administrador</em> activo, cambia entre <strong>SI</strong> (Cumplida) y <strong>NO</strong> (Pendiente). Los cambios se guardan automáticamente en Firebase.</li>
+          <li><strong>Asociar Evidencia:</strong> Sube tus respaldos PDF/fotos a la carpeta de Google Drive y pega el enlace en el campo de evidencia de cada medida.</li>
+          <li><strong>Reportes:</strong> Usa <em>Exportar CSV</em> para abrir los datos en Excel o <em>Imprimir / PDF</em> para generar un informe ejecutivo del Dashboard.</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Lógica principal y carga de datos -->
+  <script>
+    window.INITIAL_35_MEDIDAS = [
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `M-${String(i + 1).padStart(2, '0')}`,
+        informe: 'HO.ZS.417.2026',
+        descripcion: `Medida de control exposición a metales N°${i + 1}`,
+        responsable: 'SSO / Operaciones',
+        plazo: '2026-12-30',
+        estado: 'NO',
+        evidencia: ''
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `S-${String(i + 1).padStart(2, '0')}`,
+        informe: 'HO.ZS.439.2026',
+        descripcion: `Medida de control exposición a sílice N°${i + 1}`,
+        responsable: 'SSO / Operaciones',
+        plazo: '2026-12-30',
+        estado: 'NO',
+        evidencia: ''
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `R-${String(i + 1).padStart(2, '0')}`,
+        informe: 'HO.ZS.416.2026',
+        descripcion: `Medida de control ruido ocupacional PREXOR N°${i + 1}`,
+        responsable: 'SSO / Operaciones',
+        plazo: '2026-12-30',
+        estado: 'NO',
+        evidencia: ''
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        id: `T-${String(i + 1).padStart(2, '0')}`,
+        informe: 'ITI-6365',
+        descripcion: `Prescripción técnica complementaria IST N°${i + 1}`,
+        responsable: 'SSO / Mantenimiento',
+        plazo: '2026-12-30',
+        estado: 'NO',
+        evidencia: ''
+      }))
+    ];
+
+    window.medidas = [...window.INITIAL_35_MEDIDAS];
+    let chartEstadoInstance = null;
+    let chartInformesInstance = null;
+
+    window.setDbStatus = function(text, isOk = true) {
+      const el = document.getElementById('dbStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOk
+        ? 'px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+        : 'px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-200 border border-amber-400/30';
+    };
+
+    window.showTab = function(tabName) {
+      ['dashboard', 'matriz', 'instructivo'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+          btn.className = t === tabName
+            ? 'py-3 border-b-2 border-sky-600 text-sky-700'
+            : 'py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900';
+        }
+      });
+      if (tabName === 'matriz') renderTable();
+    };
+
+    window.updateMedida = async function(id, field, value) {
+      const idx = window.medidas.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      window.medidas[idx][field] = value;
+      window.renderAll();
+      if (window.firebaseReady && window.saveMedidaDB) {
+        try {
+          await window.saveMedidaDB(window.medidas[idx]);
+        } catch (e) {
+          console.warn('Error guardando en Firebase:', e.message);
+        }
+      }
+    };
+
+    window.migrar35Medidas = async function() {
+      const ok = confirm('¿Cargar / restablecer las 35 medidas base en la plataforma?');
+      if (!ok) return;
+      if (window.firebaseReady && window.clearAndSeed35DB) {
+        try {
+          window.setDbStatus('Cargando…', false);
+          await window.clearAndSeed35DB();
+          window.setDbStatus('Conectado (Firebase)', true);
+        } catch (e) {
+          alert('No se pudo escribir en Firebase: ' + e.message);
+          window.setDbStatus('Modo local', false);
+        }
+      } else {
+        window.medidas = [...window.INITIAL_35_MEDIDAS];
+        window.renderAll();
+      }
+    };
+
+    window.renderTable = function() {
+      const tbody = document.getElementById('medidasTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const inf = document.getElementById('filterInforme')?.value || '';
+      const est = document.getElementById('filterEstado')?.value || '';
+      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+
+      const filtered = window.medidas.filter(m => {
+        const matchQ = !q || m.id.toLowerCase().includes(q) || m.descripcion.toLowerCase().includes(q) || m.responsable.toLowerCase().includes(q);
+        const matchInf = !inf || m.informe === inf;
+        const matchEst = !est || m.estado === est;
+        return matchQ && matchInf && matchEst;
+      });
+
+      const countEl = document.getElementById('filteredCount');
+      if (countEl) countEl.textContent = `Mostrando ${filtered.length} medidas`;
+
+      tbody.innerHTML = filtered.map(m => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${m.id}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">${m.informe}</td>
+          <td class="px-4 py-2.5 text-slate-700">${m.descripcion}</td>
+          <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${m.responsable}</td>
+          <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${m.plazo || '-'}</td>
+          <td class="px-4 py-2.5 text-center">
+            <select ${isViewer ? 'disabled' : ''} onchange="updateMedida('${m.id}', 'estado', this.value)"
+              class="text-xs font-semibold rounded px-2 py-1 border ${m.estado === 'SI' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-rose-50 text-rose-700 border-rose-300'}">
+              <option value="NO" ${m.estado === 'NO' ? 'selected' : ''}>NO</option>
+              <option value="SI" ${m.estado === 'SI' ? 'selected' : ''}>SI</option>
+            </select>
+          </td>
+          <td class="px-4 py-2.5">
+            ${isViewer
+              ? (m.evidencia ? `<a href="${m.evidencia}" target="_blank" class="text-sky-600 underline text-xs">Ver evidencia</a>` : '<span class="text-xs text-slate-400">Sin enlace</span>')
+              : `<input type="text" value="${m.evidencia || ''}" placeholder="Pegar enlace Drive…"
+                   onchange="updateMedida('${m.id}', 'evidencia', this.value)"
+                   class="w-full min-w-[160px] text-xs border border-slate-300 rounded px-2 py-1" />`
+            }
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.renderCharts = function() {
+      const total = window.medidas.length;
+      const si = window.medidas.filter(m => m.estado === 'SI').length;
+      const no = total - si;
+
+      const ctxEstado = document.getElementById('chartEstado')?.getContext('2d');
+      if (ctxEstado) {
+        if (chartEstadoInstance) chartEstadoInstance.destroy();
+        chartEstadoInstance = new Chart(ctxEstado, {
+          type: 'doughnut',
+          data: {
+            labels: ['Cumplidas (SI)', 'Pendientes (NO)'],
+            datasets: [{
+              data: [si, no],
+              backgroundColor: ['#10b981', '#f43f5e']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+
+      const informes = ['HO.ZS.417.2026', 'HO.ZS.439.2026', 'HO.ZS.416.2026', 'ITI-6365'];
+      const pcts = informes.map(inf => {
+        const subset = window.medidas.filter(m => m.informe === inf);
+        if (!subset.length) return 0;
+        return Math.round((subset.filter(m => m.estado === 'SI').length / subset.length) * 100);
+      });
+
+      const ctxInf = document.getElementById('chartInformes')?.getContext('2d');
+      if (ctxInf) {
+        if (chartInformesInstance) chartInformesInstance.destroy();
+        chartInformesInstance = new Chart(ctxInf, {
+          type: 'bar',
+          data: {
+            labels: ['Metales (417)', 'Sílice (439)', 'Ruido (416)', 'ITI-6365'],
+            datasets: [{
+              label: '% Cumplimiento',
+              data: pcts,
+              backgroundColor: '#0284c7'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } }
+          }
+        });
+      }
+    };
+
+    window.renderAll = function() {
+      const total = window.medidas.length;
+      const si = window.medidas.filter(m => m.estado === 'SI').length;
+      const no = total - si;
+      const pct = total ? Math.round((si / total) * 100) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiSi').textContent = si;
+      document.getElementById('kpiNo').textContent = no;
+      document.getElementById('kpiPct').textContent = `${pct}%`;
+
+      renderTable();
+      renderCharts();
+    };
+
+    window.exportCSV = function() {
+      const headers = ['ID', 'Informe', 'Descripcion', 'Responsable', 'Plazo', 'Estado', 'Evidencia'];
+      const rows = window.medidas.map(m =>
+        [m.id, m.informe, `"${(m.descripcion || '').replace(/"/g, '""')}"`, m.responsable, m.plazo, m.estado, m.evidencia || ''].join(',')
+      );
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'seguimiento_sso_ist_2026.csv';
+      link.click();
+    };
+
+    // Render inicial inmediato para que nunca se quede en 0
+    window.renderAll();
+  </script>
+
+  <!-- Conexión Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCT6DXqIv1XWAeTSWicP6lfetmR2HBtxNo",
+      authDomain: "ist-csh-2026.firebaseapp.com",
+      projectId: "ist-csh-2026",
+      storageBucket: "ist-csh-2026.firebasestorage.app",
+      messagingSenderId: "290655936367",
+      appId: "1:290655936367:web:95608f51781f94c484929a",
+      measurementId: "G-49891NT03D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const COLLECTION_NAME = "medidas_sso_2026";
+
+    window.firebaseReady = false;
+    window.medidasRef = collection(db, COLLECTION_NAME);
+    window.saveMedidaDB = async (medida) => {
+      await setDoc(doc(db, COLLECTION_NAME, medida.id), medida);
+    };
+    window.deleteMedidaDB = async (id) => {
+      await deleteDoc(doc(db, COLLECTION_NAME, id));
+    };
+    window.clearAndSeed35DB = async () => {
+      const snap = await getDocs(window.medidasRef);
+      for (const d of snap.docs) {
+        await deleteDoc(doc(db, COLLECTION_NAME, d.id));
+      }
+      for (const m of window.INITIAL_35_MEDIDAS) {
+        await setDoc(doc(db, COLLECTION_NAME, m.id), m);
+      }
+    };
+
+    signInAnonymously(auth).catch(err => {
+      console.warn("Auth anónimo:", err.message);
+      window.setDbStatus('Modo local', false);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.firebaseReady = true;
+        window.setDbStatus('Conectado (Firebase)', true);
+        onSnapshot(window.medidasRef, (snapshot) => {
+          const data = [];
+          snapshot.forEach(d => data.push(d.data()));
+          if (data.length > 0) {
+            window.medidas = data.sort((a, b) => a.id.localeCompare(b.id));
+          }
+          window.renderAll();
+        }, (err) => {
+          console.warn("Firestore offline/reglas:", err.message);
+          window.setDbStatus('Sin permisos Firestore', false);
+          window.renderAll();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
