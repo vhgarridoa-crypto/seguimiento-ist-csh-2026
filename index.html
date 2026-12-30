@@ -718,11 +718,11 @@
     };
 
     window.migrar35Medidas = async function() {
-      const ok = confirm('¿Cargar / restablecer las 35 medidas exactas desde la columna G del Excel en Firebase?');
+      const ok = confirm('¿Actualizar las 35 medidas desde el Excel (columna G) CONSERVANDO todas las evidencias, estados y % de avance ya cargados?');
       if (!ok) return;
       if (window.firebaseReady && window.clearAndSeed35DB) {
         try {
-          window.setDbStatus('Cargando…', false);
+          window.setDbStatus('Actualizando…', false);
           await window.clearAndSeed35DB();
           window.setDbStatus('Conectado (Firebase)', true);
         } catch (e) {
@@ -730,7 +730,18 @@
           window.setDbStatus('Modo local', false);
         }
       } else {
-        window.medidas = window.INITIAL_35_MEDIDAS.map(window.normalizeMedida);
+        const existingById = {};
+        window.medidas.forEach(m => { existingById[m.id] = m; });
+        window.medidas = window.INITIAL_35_MEDIDAS.map(m => {
+          const prev = existingById[m.id];
+          if (!prev) return window.normalizeMedida(m);
+          return window.normalizeMedida({
+            ...m,
+            estado: prev.estado ?? m.estado,
+            avance: prev.avance ?? m.avance,
+            evidencias: (prev.evidencias && prev.evidencias.length > 0) ? prev.evidencias : []
+          });
+        });
         window.renderAll();
       }
     };
@@ -920,11 +931,23 @@
     };
     window.clearAndSeed35DB = async () => {
       const snap = await getDocs(window.medidasRef);
-      for (const d of snap.docs) {
-        await deleteDoc(doc(db, COLLECTION_NAME, d.id));
-      }
+      const existingById = {};
+      snap.forEach((d) => {
+        existingById[d.id] = d.data();
+      });
+
       for (const m of window.INITIAL_35_MEDIDAS) {
-        await setDoc(doc(db, COLLECTION_NAME, m.id), m);
+        const prev = existingById[m.id] || {};
+        const prevNormalized = window.normalizeMedida(prev);
+        const merged = {
+          ...m,
+          estado: prev.estado !== undefined ? prev.estado : m.estado,
+          avance: prev.avance !== undefined ? prevNormalized.avance : m.avance,
+          evidencias: (prevNormalized.evidencias && prevNormalized.evidencias.length > 0)
+            ? prevNormalized.evidencias
+            : []
+        };
+        await setDoc(doc(db, COLLECTION_NAME, m.id), merged);
       }
     };
 
