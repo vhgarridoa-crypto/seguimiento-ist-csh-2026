@@ -30,15 +30,15 @@
         <span id="dbStatus" class="px-2.5 py-1 rounded-full text-xs bg-amber-500/20 text-amber-200 border border-amber-400/30">
           Conectando…
         </span>
-        <button id="btnSeed35" onclick="migrar35Medidas()" class="bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded text-xs font-semibold">
+        <button id="btnSeed35" onclick="migrar35Medidas()" class="hidden bg-amber-600 hover:bg-amber-500 px-3 py-1.5 rounded text-xs font-semibold">
           Cargar 35 Medidas (Excel)
         </button>
         <a href="https://drive.google.com/drive/project/1yA5fNLt-_Gq0_IGOSPAsIG6_WUfODHQ?usp=sharing" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs font-semibold">
           📁 Carpeta Evidencias (Drive)
         </a>
         <select id="roleSelect" onchange="renderTable()" class="bg-cap-light border border-sky-400/40 rounded px-2 py-1 text-white text-xs">
-          <option value="admin" selected>Perfil: Administrador</option>
-          <option value="viewer">Perfil: Solo Lectura</option>
+          <option value="viewer" selected>Perfil: Solo Lectura</option>
+          <option value="admin">Perfil: Administrador</option>
         </select>
         <button onclick="exportCSV()" class="bg-sky-600 hover:bg-sky-500 px-3 py-1.5 rounded text-xs font-semibold">
           Exportar CSV
@@ -657,7 +657,8 @@
       if (!m) return;
       activeModalId = id;
       draftEvidencias = (m.evidencias || []).map(ev => ({ ...ev }));
-      if (draftEvidencias.length === 0) {
+      const isViewer = (document.getElementById('roleSelect')?.value || 'viewer') === 'viewer';
+      if (!isViewer && draftEvidencias.length === 0) {
         draftEvidencias.push({ nombre: 'Evidencia 1', url: '' });
       }
       document.getElementById('modalMedidaId').textContent = `${m.id} (${m.agente})`;
@@ -673,11 +674,16 @@
 
     window.renderModalEvidencias = function() {
       const list = document.getElementById('modalEvidenciasList');
-      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+      const isViewer = (document.getElementById('roleSelect')?.value || 'viewer') === 'viewer';
       const filledCount = draftEvidencias.filter(e => (e.url || '').trim() !== '').length;
       document.getElementById('modalEvidenciasCount').textContent = `${filledCount} / ${window.MAX_EVIDENCIAS} evidencias`;
       document.getElementById('btnAddEvidenciaRow').classList.toggle('hidden', isViewer || draftEvidencias.length >= window.MAX_EVIDENCIAS);
       document.getElementById('btnSaveEvidencias').classList.toggle('hidden', isViewer);
+
+      if (isViewer && filledCount === 0) {
+        list.innerHTML = `<div class="text-center py-6 text-sm text-slate-500">Aún no hay evidencias cargadas para esta medida.</div>`;
+        return;
+      }
 
       list.innerHTML = draftEvidencias.map((ev, i) => `
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200">
@@ -691,7 +697,6 @@
             oninput="draftEvidencias[${i}].url = this.value"
             class="border border-slate-300 rounded px-2 py-1 text-xs flex-1 min-w-[180px] bg-white" />
           ${ev.url ? `<a href="${ev.url}" target="_blank" class="text-sky-600 hover:text-sky-800 text-xs font-semibold px-1.5">Abrir</a>` : ''}
-          ${!isViewer ? `<button onclick="removeEvidenciaSlot(${i})" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5" title="Quitar">✕</button>` : ''}
         </div>
       `).join('');
     };
@@ -753,7 +758,7 @@
       const inf = document.getElementById('filterInforme')?.value || '';
       const ag = document.getElementById('filterAgente')?.value || '';
       const est = document.getElementById('filterEstado')?.value || '';
-      const isViewer = (document.getElementById('roleSelect')?.value || 'admin') === 'viewer';
+      const isViewer = (document.getElementById('roleSelect')?.value || 'viewer') === 'viewer';
 
       const filtered = window.medidas.filter(m => {
         const matchQ = !q || m.id.toLowerCase().includes(q) || (m.descripcion || '').toLowerCase().includes(q) || (m.agente || '').toLowerCase().includes(q) || (m.responsable || '').toLowerCase().includes(q);
@@ -763,6 +768,8 @@
         return matchQ && matchInf && matchAg && matchEst;
       });
 
+      const btnSeed35 = document.getElementById('btnSeed35');
+      if (btnSeed35) btnSeed35.classList.toggle('hidden', isViewer);
       const countEl = document.getElementById('filteredCount');
       if (countEl) countEl.textContent = `Mostrando ${filtered.length} medidas`;
 
